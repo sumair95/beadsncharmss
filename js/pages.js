@@ -224,7 +224,7 @@ function renderShop(filterCat = null) {
   const cats = DB.getCats();
   const isSale = filterCat === 'sale';
   const activeCat = isSale ? null : filterCat;
-  let prods = DB.getProds();
+  let prods = uniqueProds(DB.getProds());
   if (isSale) prods = prods.filter(p => p.on_sale);
   else if (activeCat) prods = prods.filter(p => p.category_id === activeCat);
   const label = activeCat ? catName(activeCat) : isSale ? 'Sale' : 'All Products';
@@ -238,8 +238,8 @@ function renderShop(filterCat = null) {
       <h1 class="sec-title" style="margin-bottom:8px">${label}</h1>
     </div>
   </div>
+  <div class="filters-overlay" id="filtersOverlay" onclick="toggleFilters(false)"></div>
   <div class="shop-layout">
-    <div class="filters-overlay" id="filtersOverlay" onclick="toggleFilters(false)"></div>
     <aside class="sidebar" id="shopSidebar" aria-label="Shop filters">
       <div class="sidebar-section">
         <div class="sidebar-title">Categories</div>
@@ -247,7 +247,7 @@ function renderShop(filterCat = null) {
         <div class="filter-opt ${isSale ? 'active' : ''}" onclick="navigate('shop','sale')">On Sale</div>
         ${cats.map(c => `<div class="filter-opt ${activeCat === c.id ? 'active' : ''}" onclick="navigate('shop','${c.id}')">
           <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--grape);margin-right:2px"></span> ${esc(c.name)}
-          <span class="filter-opt-count">${DB.getProds().filter(p => p.category_id === c.id).length}</span>
+          <span class="filter-opt-count">${uniqueProds(DB.getProds()).filter(p => p.category_id === c.id).length}</span>
         </div>`).join('')}
       </div>
       <div class="sidebar-section">
@@ -267,7 +267,7 @@ function renderShop(filterCat = null) {
         </select>
       </div>
     </aside>
-    <div>
+    <div class="shop-main">
       <div class="shop-topbar">
         <div>
           <h2 id="shopResultTitle" style="font-family:'Fraunces',serif;font-size:24px;font-weight:500">${label}</h2>
@@ -281,7 +281,7 @@ function renderShop(filterCat = null) {
 }
 
 function applyShopFilters() {
-  let prods = DB.getProds();
+  let prods = uniqueProds(DB.getProds());
   const cat = _currentData;
   if (cat === 'sale') prods = prods.filter(p => p.on_sale);
   else if (cat) prods = prods.filter(p => p.category_id === cat);
