@@ -114,6 +114,12 @@ function addToCart(id, variant = null) {
 
 function refreshCartUI() {
   const count = Cart.count();
+  // Header badge is #cartCount in navHTML (v2). The legacy #cartPip no longer
+  // exists, so updating only it left the badge stuck at hidden "0" while the
+  // drawer showed the real cart. Update both, and toggle [hidden] explicitly
+  // (CSS .cart-count[hidden]{display:none} guards the inline-flex display).
+  const badge = document.getElementById('cartCount');
+  if (badge) { badge.textContent = count; badge.hidden = count <= 0; }
   const pip = document.getElementById('cartPip');
   if (pip) { pip.textContent = count; pip.className = 'cart-pip' + (count > 0 ? ' show' : ''); }
   renderCartDrawer();
@@ -184,7 +190,7 @@ function handleSearch(q) {
   const wrap = document.getElementById('searchResultsWrap');
   if (!wrap) return;
   if (!q.trim()) { wrap.innerHTML = ''; return; }
-  const results = DB.getProds().filter(p => {
+  const results = uniqueProds(DB.getProds()).filter(p => {
     const lq = q.toLowerCase();
     return p.name.toLowerCase().includes(lq) || (p.tags||[]).some(t => t.includes(lq)) || catName(p.category_id).toLowerCase().includes(lq);
   }).slice(0, 7);
