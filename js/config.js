@@ -144,7 +144,7 @@ function dbStatus(msg, type = 'ok') {
   if (!el) {
     el = document.createElement('div');
     el.id = 'dbStatusBar';
-    el.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;padding:10px 18px;border-radius:50px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.15);transition:all .3s;opacity:0;font-family:Inter,sans-serif';
+    el.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;padding:10px 18px;border-radius:50px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.15);transition:all .3s;opacity:0;font-family:"Plus Jakarta Sans",sans-serif';
     document.body.appendChild(el);
   }
   const styles = {

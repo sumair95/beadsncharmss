@@ -74,7 +74,11 @@ function renderCartDrawer() {
 
   const sub = Cart.total();
   const del = sub >= CONFIG.FREE_DELIVERY_THRESHOLD ? 0 : CONFIG.DELIVERY_FEE;
+  const remaining = Math.max(0, CONFIG.FREE_DELIVERY_THRESHOLD - sub);
+  const fdPct = Math.min(100, Math.round(sub / CONFIG.FREE_DELIVERY_THRESHOLD * 100));
+  const fdHTML = `<div style="margin-bottom:14px"><div class="fd-text">${remaining > 0 ? `You're <strong>${formatPKR(remaining)}</strong> away from FREE delivery` : 'You unlocked FREE delivery ✓'}</div><div class="fd-progress"><span style="width:${fdPct}%"></span></div></div>`;
   if (ftr) ftr.innerHTML = `
+    ${fdHTML}
     <div class="cart-total-row"><span>Subtotal</span><span>${formatPKR(sub)}</span></div>
     <div class="cart-total-row"><span>Delivery</span><span>${del === 0 ? '<span style="color:var(--green);font-weight:600">FREE</span>' : formatPKR(del)}</span></div>
     <div class="cart-grand"><span>Total</span><span>${formatPKR(sub + del)}</span></div>
@@ -117,7 +121,7 @@ function handleSearch(q) {
 function productCardHTML(p) {
   const sp = salePrice(p);
   const priceHTML = p.on_sale
-    ? `<span class="pc-orig">${formatPKR(p.price)}</span><span class="pc-sale">${formatPKR(sp)}</span>`
+    ? `<span class="pc-sale">${formatPKR(sp)}</span><span class="pc-orig">${formatPKR(p.price)}</span>`
     : `<span class="pc-price">${formatPKR(p.price)}</span>`;
 
   const imgContent = p.image_url
@@ -126,6 +130,10 @@ function productCardHTML(p) {
 
   const stockBadge = !p.in_stock ? '<div class="badge-oos">Sold Out</div>'
     : p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 ? `<div class="badge-low">Only ${p.stock_qty} left!</div>` : '';
+
+  const stockLine = !p.in_stock ? '<div class="pc-stock" style="color:var(--sale)">Out of stock</div>'
+    : p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 ? `<div class="pc-stock" style="color:var(--sale)">Only ${p.stock_qty} left</div>`
+    : '<div class="pc-stock" style="color:var(--green)">In stock</div>';
 
   return `<div class="product-card" onclick="navigate('product','${p.id}')" role="article" aria-label="${esc(p.name)}">
     <div class="pc-img" style="background:${p.color}">
@@ -143,6 +151,7 @@ function productCardHTML(p) {
       <div class="pc-cat">${catName(p.category_id)}</div>
       <div class="pc-name">${esc(p.name)}</div>
       <div class="pc-prices">${priceHTML}</div>
+      ${stockLine}
       ${p.has_variants ? '<div style="font-size:11px;color:var(--lt);margin-top:4px">Multiple options available</div>' : ''}
     </div>
   </div>`;
@@ -257,7 +266,7 @@ function footerHTML() {
       </div>
     </div>
     <div class="footer-bottom">
-      <div class="container">© 2025 Beads N Charms · Handmade with 💜 in Pakistan · Buy handmade jewellery online Pakistan</div>
+      <div class="container">© 2026 Beads N Charms · Handmade with 💜 in Pakistan · Buy handmade jewellery online Pakistan</div>
     </div>
   </footer>`;
 }

@@ -83,7 +83,7 @@ function renderHome() {
           <span class="sec-eyebrow">Our Story</span>
           <h2 class="sec-title" style="margin-bottom:20px">From Beads to <em>Forever Pieces</em></h2>
           <p class="about-body">What started as a love for beaded accessories grew into Pakistan's go-to handmade jewellery brand — offering everything from playful phone charms to permanent bracelets welded right onto your wrist.</p>
-          <p class="about-body">Every piece is handpicked with intention. We believe jewellery should feel like <em style="font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--p2)">you</em>.</p>
+          <p class="about-body">Every piece is handpicked with intention. We believe jewellery should feel like <em style="font-family:'Fraunces',serif;font-style:italic;color:var(--p2)">you</em>.</p>
           <button class="btn-outline" onclick="navigate('about')" style="border-radius:50px">Our Story →</button>
         </div>
       </div>
@@ -137,7 +137,8 @@ function renderShop(filterCat = null) {
     </div>
   </div>
   <div class="shop-layout">
-    <aside class="sidebar">
+    <div class="filters-overlay" id="filtersOverlay" onclick="toggleFilters(false)"></div>
+    <aside class="sidebar" id="shopSidebar" aria-label="Shop filters">
       <div class="sidebar-section">
         <div class="sidebar-title">Categories</div>
         <div class="filter-opt ${!activeCat && !isSale ? 'active' : ''}" onclick="navigate('shop')">All Products</div>
@@ -167,9 +168,10 @@ function renderShop(filterCat = null) {
     <div>
       <div class="shop-topbar">
         <div>
-          <h2 id="shopResultTitle" style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:500">${label}</h2>
+          <h2 id="shopResultTitle" style="font-family:'Fraunces',serif;font-size:24px;font-weight:500">${label}</h2>
           <div class="shop-count" id="shopCount">${prods.length} products</div>
         </div>
+        <button class="btn-outline btn-sm filter-toggle" onclick="toggleFilters(true)" aria-controls="shopSidebar" aria-expanded="false">Filters</button>
       </div>
       <div class="products-grid" id="shopGrid">${prods.map(productCardHTML).join('') || '<div class="empty-grid">No products found.</div>'}</div>
     </div>
@@ -194,14 +196,34 @@ function applyShopFilters() {
   if (count) count.textContent = prods.length + ' products';
 }
 
+// Mobile filter drawer (<=1024px the sidebar is a slide-in drawer, not hidden)
+function toggleFilters(open) {
+  const sb = document.getElementById('shopSidebar');
+  const ov = document.getElementById('filtersOverlay');
+  const btn = document.querySelector('.filter-toggle');
+  const show = open === undefined ? !(sb && sb.classList.contains('filters-open')) : open;
+  sb?.classList.toggle('filters-open', show);
+  ov?.classList.toggle('show', show);
+  btn?.setAttribute('aria-expanded', show ? 'true' : 'false');
+}
+
 // ── PRODUCT DETAIL ────────────────────────────────────────────
 async function renderProductPage(id) {
   const p = DB.getProd(id);
-  if (!p) return navHTML() + `<div style="padding:80px;text-align:center"><h2 style="font-family:'Cormorant Garamond',serif">Product not found</h2><button class="btn-fill" onclick="navigate('shop')" style="margin-top:20px;border-radius:50px;padding:12px 28px">Back to Shop</button></div>` + footerHTML();
+  if (!p) return navHTML() + `<div style="padding:80px;text-align:center"><h2 style="font-family:'Fraunces',serif">Product not found</h2><button class="btn-fill" onclick="navigate('shop')" style="margin-top:20px;border-radius:50px;padding:12px 28px">Back to Shop</button></div>` + footerHTML();
 
   DB.track('product_view', { product_id: id });
   const sp = salePrice(p);
-  const related = DB.getProds().filter(r => r.id !== p.id && r.category_id === p.category_id).slice(0, 4);
+  // De-duplicate by name: the live catalogue has a duplicated row, and the
+  // same product must never appear twice in Related Products.
+  const related = [];
+  const _seenNames = new Set([p.name]);
+  for (const r of DB.getProds()) {
+    if (related.length >= 4) break;
+    if (r.category_id !== p.category_id || _seenNames.has(r.name)) continue;
+    _seenNames.add(r.name);
+    related.push(r);
+  }
   const reviews = await DB.getReviews(id);
   const avgRating = reviews.length ? Math.round(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) : 0;
 
@@ -234,7 +256,7 @@ async function renderProductPage(id) {
     : '';
 
   const priceHTML = p.on_sale
-    ? `<span class="pdp-orig">${formatPKR(p.price)}</span><span class="pdp-sale">${formatPKR(sp)}</span><span class="pdp-pct">-${p.sale_percent}%</span>`
+    ? `<span class="pdp-sale">${formatPKR(sp)}</span><span class="pdp-orig">${formatPKR(p.price)}</span><span class="pdp-pct">-${p.sale_percent}%</span>`
     : `<span class="pdp-price">${formatPKR(p.price)}</span>`;
 
   return navHTML('shop') + `
@@ -280,7 +302,7 @@ async function renderProductPage(id) {
   </div>
 
   ${reviews.length ? `<div class="container" style="padding-bottom:40px">
-    <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;margin-bottom:24px">Customer Reviews</h2>
+    <h2 style="font-family:'Fraunces',serif;font-size:28px;margin-bottom:24px">Customer Reviews</h2>
     <div style="display:flex;flex-direction:column;gap:16px">
       ${reviews.slice(0, 5).map(r => `
         <div style="background:#fff;border-radius:14px;padding:20px;border:1px solid rgba(196,168,216,.15)">
@@ -295,7 +317,7 @@ async function renderProductPage(id) {
 
   <div class="container" style="padding-bottom:20px">
     <div style="background:#fff;border-radius:16px;padding:24px;border:1px solid rgba(196,168,216,.15);max-width:480px">
-      <h3 style="font-family:'Cormorant Garamond',serif;font-size:20px;margin-bottom:16px">Write a Review</h3>
+      <h3 style="font-family:'Fraunces',serif;font-size:20px;margin-bottom:16px">Write a Review</h3>
       <div style="margin-bottom:12px">
         <label style="font-size:12px;font-weight:600;display:block;margin-bottom:6px">Your Name</label>
         <input class="form-input" id="revName" placeholder="Name">
@@ -376,7 +398,7 @@ async function submitProductReview(productId) {
 function renderCheckout() {
   const items = Cart.get();
   if (!items.length) return navHTML() + `<div style="padding:100px;text-align:center">
-    <h2 style="font-family:'Cormorant Garamond',serif;font-size:32px;margin-bottom:12px">Your cart is empty</h2>
+    <h2 style="font-family:'Fraunces',serif;font-size:32px;margin-bottom:12px">Your cart is empty</h2>
     <button class="btn-fill" onclick="navigate('shop')" style="border-radius:50px;padding:14px 32px;font-size:13px">Browse Shop</button>
   </div>` + footerHTML();
 
@@ -606,6 +628,7 @@ async function placeOrder() {
   Cart.clear();
   _discountData = null;
 
+  ensureSuccessModal();
   document.getElementById('successOrderId').textContent = orderId;
   document.getElementById('successModal')?.classList.add('open');
 }
@@ -733,7 +756,7 @@ function renderContact() {
   </div>
   <div class="contact-page">
     <div class="contact-info">
-      <h2>Let's Talk <em style="font-family:'Cormorant Garamond',serif;font-style:italic;color:var(--p2)">Jewellery</em></h2>
+      <h2>Let's Talk <em style="font-family:'Fraunces',serif;font-style:italic;color:var(--p2)">Jewellery</em></h2>
       <p>Questions about an order, custom pieces, or permanent jewellery? We reply within a few hours.</p>
       <div class="contact-item"><div class="contact-icon ig">${brandIcon('instagram',20)}</div><div><h4>Instagram</h4><p><a href="https://instagram.com/beads_ncharmss" target="_blank" style="color:var(--p1)">@beads_ncharmss</a> — DMs open</p></div></div>
       <div class="contact-item"><div class="contact-icon wa">${brandIcon('whatsapp',20)}</div><div><h4>WhatsApp</h4><p><a href="https://wa.me/${CONFIG.WHATSAPP_NUMBER}" target="_blank" style="color:var(--p1)">+92 320 5586296</a></p></div></div>
