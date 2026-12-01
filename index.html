@@ -15,7 +15,7 @@
 <meta property="og:locale" content="en_PK">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"OnlineStore","name":"Beads N Charms","url":"https://beadsncharmss.com","sameAs":["https://www.instagram.com/beads_ncharmss"],"areaServed":{"@type":"Country","name":"Pakistan"},"priceRange":"PKR 350 - PKR 2500","currenciesAccepted":"PKR","paymentAccepted":"Cash, EasyPaisa, JazzCash"}</script>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="/assets/logo.png">
 <link rel="apple-touch-icon" href="/assets/logo.png">
 <link rel="stylesheet" href="css/styles.css">
@@ -49,128 +49,23 @@
   </div>
 </div>
 
-<!-- SUCCESS MODAL -->
-<div class="modal-bg" id="successModal">
-  <div class="modal-box">
-    <div class="modal-icon">🎉</div>
-    <div class="modal-title">Order Placed!</div>
-    <div class="modal-id" id="successOrderId">ORD-000000</div>
-    <div class="modal-sub">Thank you for shopping with Beads N Charms! Confirmation sent to your email. We'll confirm via WhatsApp shortly. ✨</div>
-    <button class="btn-fill" onclick="closeModal('successModal');navigate('home')" style="border-radius:50px;padding:14px 32px;font-size:13px">Continue Shopping</button>
-  </div>
-</div>
-
-<!-- PRODUCT FORM MODAL -->
-<div class="modal-form" id="productFormModal">
-  <div class="modal-form-inner" style="max-width:620px">
-    <div class="modal-form-hdr">
-      <h3 id="pfmTitle">Add Product</h3>
-      <button onclick="closePFM()" style="font-size:20px;color:var(--lt);background:none;border:none;cursor:pointer">✕</button>
-    </div>
-    <input type="hidden" id="pfmId">
-    <div class="form-row">
-      <div class="form-field"><label class="form-label">Name <span style="color:var(--sale)">*</span></label><input type="text" class="form-input" id="pfmName" placeholder="Pearl Beaded Bracelet"></div>
-      <div class="form-field"><label class="form-label">Category <span style="color:var(--sale)">*</span></label><select class="form-input" id="pfmCat"></select></div>
-    </div>
-    <div class="form-row">
-      <div class="form-field"><label class="form-label">Price (PKR) <span style="color:var(--sale)">*</span></label><input type="number" class="form-input" id="pfmPrice" placeholder="850" min="1"></div>
-      <div class="form-field"><label class="form-label">Stock Quantity</label><input type="number" class="form-input" id="pfmStockQty" placeholder="25" min="0"></div>
-    </div>
-    <div class="form-field"><label class="form-label">Description</label><textarea class="form-input" id="pfmDesc" rows="3" placeholder="Describe the piece…"></textarea></div>
-    <div class="form-field"><label class="form-label">Tags (comma separated)</label><input type="text" class="form-input" id="pfmTags" placeholder="bracelet, beaded, purple"></div>
-
-    <!-- Image upload -->
-    <div class="form-field">
-      <label class="form-label">Product Image</label>
-      <div id="pfmCurrentImg" style="margin-bottom:10px;display:none">
-        <img id="pfmCurrentImgEl" style="width:80px;height:80px;object-fit:cover;border-radius:10px;border:1px solid var(--b3)">
-        <span style="font-size:11px;color:var(--lt);margin-left:8px">Current image</span>
-      </div>
-      <input type="file" id="pfmImage" accept="image/*" style="width:100%;padding:10px;border:1.5px dashed rgba(196,168,216,.5);border-radius:10px;font-size:13px;cursor:pointer">
-      <div style="font-size:11px;color:var(--lt);margin-top:4px">Uploads to Supabase Storage. Replaces emoji display.</div>
-    </div>
-
-    <div class="form-field"><label class="form-label">Emoji / Icon</label><div class="emoji-row" id="emojiPicker"></div><input type="text" class="form-input" id="pfmEmoji" style="margin-top:8px" placeholder="Or type emoji"></div>
-    <div class="form-field"><label class="form-label">Card Colour</label><div class="color-row" id="colorPicker"></div></div>
-
-    <div style="display:flex;gap:24px;margin-bottom:18px;flex-wrap:wrap">
-      <label class="toggle-switch"><input type="checkbox" id="pfmInstock" checked><div class="ts-track"><div class="ts-thumb"></div></div><span class="ts-label">In Stock</span></label>
-      <label class="toggle-switch"><input type="checkbox" id="pfmFeatured"><div class="ts-track"><div class="ts-thumb"></div></div><span class="ts-label">Featured</span></label>
-      <label class="toggle-switch"><input type="checkbox" id="pfmOnSale" onchange="togglePFMSale()"><div class="ts-track"><div class="ts-thumb"></div></div><span class="ts-label">On Sale</span></label>
-      <label class="toggle-switch"><input type="checkbox" id="pfmHasVariants" onchange="togglePFMVariants()"><div class="ts-track"><div class="ts-thumb"></div></div><span class="ts-label">Has Variants</span></label>
-    </div>
-    <div id="pfmSaleFields" style="display:none">
-      <div class="form-field"><label class="form-label">Discount %</label><input type="number" class="form-input" id="pfmSalePct" min="1" max="90" placeholder="20" oninput="previewPFMSale()"></div>
-      <p id="pfmSalePreview" style="font-size:13px;color:var(--sale);font-weight:600;margin-bottom:14px"></p>
-    </div>
-    <div id="pfmVariantsFields" style="display:none">
-      <div class="form-field">
-        <label class="form-label">Variants (JSON format)</label>
-        <textarea class="form-input" id="pfmVariantsList" rows="4" placeholder='[{"name":"Size","options":["S","M","L"]},{"name":"Color","options":["Purple","Pink"]}]'></textarea>
-        <div style="font-size:11px;color:var(--lt);margin-top:4px">Each variant needs a name and options array.</div>
-      </div>
-    </div>
-
-    <div style="display:flex;gap:12px;margin-top:8px">
-      <button class="btn-fill" onclick="savePFM()" style="flex:1;padding:14px;border-radius:var(--r50);font-size:13px;font-weight:600">Save Product</button>
-      <button class="btn-outline" onclick="closePFM()" style="padding:14px 24px;border-radius:var(--r50);font-size:13px">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- CATEGORY FORM MODAL -->
-<div class="modal-form" id="catFormModal">
-  <div class="modal-form-inner" style="max-width:420px">
-    <div class="modal-form-hdr">
-      <h3 id="cfmTitle">Add Category</h3>
-      <button onclick="closeCFM()" style="font-size:20px;color:var(--lt);background:none;border:none;cursor:pointer">✕</button>
-    </div>
-    <input type="hidden" id="cfmId">
-    <div class="form-field"><label class="form-label">Name <span style="color:var(--sale)">*</span></label><input type="text" class="form-input" id="cfmName" placeholder="e.g. Anklets"></div>
-    <div class="form-field"><label class="form-label">Description</label><input type="text" class="form-input" id="cfmDesc" placeholder="Short description"></div>
-    <div class="form-field"><label class="form-label">Emoji <span style="color:var(--sale)">*</span></label><div class="emoji-row" id="catEmojiPicker"></div><input type="text" class="form-input" id="cfmEmoji" style="margin-top:8px" placeholder="Or type emoji"></div>
-    <div style="display:flex;gap:12px">
-      <button class="btn-fill" onclick="saveCFM()" style="flex:1;padding:14px;border-radius:var(--r50);font-size:13px;font-weight:600">Save Category</button>
-      <button class="btn-outline" onclick="closeCFM()" style="padding:14px 24px;border-radius:var(--r50);font-size:13px">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!-- DISCOUNT CODE FORM MODAL -->
-<div class="modal-form" id="discountFormModal">
-  <div class="modal-form-inner" style="max-width:460px">
-    <div class="modal-form-hdr">
-      <h3>Add Discount Code</h3>
-      <button onclick="closeModal('discountFormModal')" style="font-size:20px;color:var(--lt);background:none;border:none;cursor:pointer">✕</button>
-    </div>
-    <div class="form-field"><label class="form-label">Code <span style="color:var(--sale)">*</span></label><input type="text" class="form-input" id="dcCode" placeholder="SAVE20" style="text-transform:uppercase"></div>
-    <div class="form-row">
-      <div class="form-field"><label class="form-label">Type <span style="color:var(--sale)">*</span></label>
-        <select class="form-input" id="dcType">
-          <option value="percent">Percentage Off</option>
-          <option value="fixed">Fixed Amount Off</option>
-          <option value="free_delivery">Free Delivery</option>
-        </select>
-      </div>
-      <div class="form-field"><label class="form-label">Value (% or PKR)</label><input type="number" class="form-input" id="dcValue" placeholder="20"></div>
-    </div>
-    <div class="form-row">
-      <div class="form-field"><label class="form-label">Min Order (PKR)</label><input type="number" class="form-input" id="dcMinOrder" placeholder="0"></div>
-      <div class="form-field"><label class="form-label">Max Uses (blank = unlimited)</label><input type="number" class="form-input" id="dcMaxUses" placeholder="∞"></div>
-    </div>
-    <div class="form-field"><label class="form-label">Expires (optional)</label><input type="date" class="form-input" id="dcExpires"></div>
-    <div style="display:flex;gap:12px">
-      <button class="btn-fill" onclick="saveDiscountCode()" style="flex:1;padding:14px;border-radius:var(--r50);font-size:13px;font-weight:600">Create Code</button>
-      <button class="btn-outline" onclick="closeModal('discountFormModal')" style="padding:14px 24px;border-radius:var(--r50);font-size:13px">Cancel</button>
-    </div>
-  </div>
-</div>
+<!-- Storefront modals (order success + admin forms) are injected on demand
+     by js/modals.js (ensureSuccessModal / ensureAdminModals) — they are no
+     longer in the public DOM on first paint. -->
 
 <!-- APP MOUNT -->
-<div id="app"></div>
+<div id="app">
+  <div class="skeleton-page" aria-hidden="true">
+    <div class="sk sk-hero"></div>
+    <div class="sk-row">
+      <div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div>
+    </div>
+  </div>
+</div>
 
 <!-- SCRIPTS -->
 <script src="js/config.js"></script>
+<script src="js/modals.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/policies.js"></script>
 <script src="js/pages.js"></script>
@@ -311,7 +206,7 @@ async function renderPage(page, data = null) {
   applySEO(page, data);
 
   if (page === 'product') {
-    app.innerHTML = '<div style="padding:80px;text-align:center;color:var(--lt)">Loading…</div>';
+    app.innerHTML = '<div class="skeleton-page" aria-label="Loading product"><div class="sk sk-hero"></div><div class="sk-row"><div class="sk sk-card"></div><div class="sk sk-card"></div></div></div>';
     app.innerHTML = await renderProductPage(data);
   } else if (pages[page]) {
     const result = pages[page](data);

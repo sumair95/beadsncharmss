@@ -314,6 +314,7 @@ async function loadAdminDiscounts() {
 }
 
 function openDiscountModal() {
+  ensureAdminModals();
   document.getElementById('discountFormModal')?.classList.add('open');
 }
 
@@ -652,6 +653,7 @@ function previewPFMSale() {
 }
 
 function openPFM(id = null) {
+  ensureAdminModals();
   _pfmEmoji = '📿'; _pfmColor = COLORS[0]; _selectedVariants = {};
   document.getElementById('pfmCat').innerHTML = DB.getCats().map(c => `<option value="${c.id}">${c.emoji} ${esc(c.name)}</option>`).join('');
   document.getElementById('pfmId').value = '';
@@ -742,6 +744,7 @@ async function savePFM() {
 
 // ── Category form modal ───────────────────────────────────────
 function openCFM(id = null) {
+  ensureAdminModals();
   _cfmEmoji = '📿';
   document.getElementById('cfmId').value = '';
   document.getElementById('cfmTitle').textContent = 'Add Category';

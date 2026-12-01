@@ -8,7 +8,7 @@
 const policyCSS = `
 <style>
 .policy-wrap{max-width:900px;margin:0 auto;padding:56px 32px 80px}
-.policy-wrap h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:500;color:var(--dk);margin:44px 0 14px}
+.policy-wrap h2{font-family:'Fraunces',serif;font-size:30px;font-weight:500;color:var(--dk);margin:44px 0 14px}
 .policy-wrap h2:first-of-type{margin-top:0}
 .policy-wrap h3{font-size:16px;font-weight:600;color:var(--dk);margin:26px 0 8px}
 .policy-wrap p,.policy-wrap li{font-size:15px;line-height:1.85;color:var(--mid)}
