@@ -2,108 +2,210 @@
 //  BEADS N CHARMS — Page Renderers
 // ============================================================
 
-// ── HOME ──────────────────────────────────────────────────────
+// ── HOME (prototype homepage, live data) ──
+function uniqueProds(prods) {
+  const seen = new Set();
+  return prods.filter(p => { if (seen.has(p.name)) return false; seen.add(p.name); return true; });
+}
+
 function renderHome() {
   const cats = DB.getCats();
-  const featured = DB.getProds().filter(p => p.featured).slice(0, 8);
-  const saleProds = DB.getProds().filter(p => p.on_sale && p.in_stock);
+  const all = uniqueProds(DB.getProds());
+  const featured = uniqueProds(DB.getProds().filter(p => p.featured)).slice(0, 8);
+  const saleProds = uniqueProds(DB.getProds().filter(p => p.on_sale && p.in_stock));
   const maxOff = saleProds.length ? Math.max(...saleProds.map(p => p.sale_percent)) : 0;
-  const mosaic = DB.getProds().slice(0, 4);
+  const perm = all.find(p => p.category_id === 'permanent') || all[0];
+  const heroA = all[0];
+  const heroB = all.find(p => p.on_sale) || all[1] || all[0];
+  const heroBPrice = heroB.on_sale ? `${formatPKR(salePrice(heroB))} · −${heroB.sale_percent}%` : formatPKR(salePrice(heroB));
 
   DB.track('page_view', { page: 'home' });
 
   return navHTML('home') + `<main>
   <section class="hero">
-    <div class="hero-left">
-      <div class="hero-eyebrow">Handmade Jewellery Online Pakistan</div>
-      <h1 class="hero-h1">Wear<br>What<br>You <em>Pin</em></h1>
-      <p class="hero-body">Pakistan's favourite Pinterest-inspired jewellery brand. Handcrafted beaded bracelets, phone charms & permanent jewellery — delivered to your doorstep with Cash on Delivery.</p>
-      <div class="hero-btns">
-        <button class="btn-fill" onclick="navigate('shop')">Shop Now</button>
-        ${saleProds.length ? `<button class="btn-outline" onclick="navigate('shop','sale')">Sale — Up to ${maxOff}% Off</button>` : ''}
+    <div class="wrap hero-in">
+      <div>
+        <span class="hero-eyebrow"><span class="dot"></span> Handmade Jewellery · Online Pakistan</span>
+        <h1>Wear what<br>you <em>pin.</em></h1>
+        <p class="lede">Pakistan's Pinterest-inspired jewellery brand. Handcrafted beaded bracelets, phone charms &amp; permanent jewellery — delivered to your doorstep with Cash on Delivery.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="#" onclick="navigate('shop');return false">Shop the Collection</a>
+          ${saleProds.length ? `<a class="btn btn-ghost" href="#" onclick="navigate('shop','sale');return false">Sale — up to ${maxOff}% off</a>` : ''}
+        </div>
       </div>
-    </div>
-    <div class="hero-right">
-      <div class="hero-mosaic">
-        ${mosaic.map(p => {
-          const imgContent = p.image_url
-            ? `<img src="${p.image_url}" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='<span style=\\"font-size:3.5rem\\">${p.emoji}</span>'">`
-            : `<span style="font-size:3.5rem">${p.emoji}</span>`;
-          return `<div class="mosaic-card" onclick="navigate('product','${p.id}')">
-            <div class="mosaic-img" style="background:${p.color}">${imgContent}</div>
-            <div class="mosaic-info">
-              <div class="mosaic-name">${esc(p.name)}</div>
-              <div class="mosaic-price">${formatPKR(salePrice(p))}${p.on_sale ? `<span class="mosaic-badge">-${p.sale_percent}%</span>` : ''}</div>
-            </div>
-          </div>`;
-        }).join('')}
+      <div class="hero-media">
+        <div class="frame">${productArtHTML(heroA, 'Illustrated flat lay of handmade beaded bracelets')}</div>
+        <a class="hero-chip c1" href="#" onclick="navigate('product','${heroA.id}');return false">
+          <span class="hero-chip-art">${beadThumbHTML(heroA)}</span>
+          <span><span class="n">${esc(heroA.name)}</span><br><span class="p">${formatPKR(salePrice(heroA))}</span></span>
+        </a>
+        <a class="hero-chip c2" href="#" onclick="navigate('product','${heroB.id}');return false">
+          <span class="hero-chip-art">${beadThumbHTML(heroB)}</span>
+          <span><span class="n">${esc(heroB.name)}</span><br><span class="p">${heroBPrice}</span></span>
+        </a>
       </div>
     </div>
   </section>
 
-  <section class="section" aria-label="Collections">
-    <div class="container">
-      <div class="sec-hdr">
-        <div><div class="sec-eyebrow">Browse by category</div><h2 class="sec-title">Our <em>Collections</em></h2></div>
-        <span class="link-arrow" onclick="navigate('shop')" style="cursor:pointer">View all →</span>
+  <div class="trust">
+    <div class="wrap trust-in">
+      <div class="trust-item">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z"/></svg></span>
+        <span><b>Handmade in Pakistan</b><span>Every piece made by hand</span></span>
       </div>
-      <div class="cat-strip">
-        ${cats.map(c => `<div class="cat-pill" onclick="navigate('shop','${c.id}')"><span class="ce">${c.emoji}</span>${esc(c.name)}</div>`).join('')}
+      <div class="trust-item">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5h.01M18 14.5h.01"/></svg></span>
+        <span><b>Cash on Delivery</b><span>Pay at your doorstep</span></span>
       </div>
+      <div class="trust-item">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h11v9H3zM14 11h4l3 3v3h-7z"/><circle cx="7" cy="19" r="1.8"/><circle cx="17" cy="19" r="1.8"/></svg></span>
+        <span><b>${formatPKR(CONFIG.DELIVERY_FEE)} delivery</b><span>Free above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</span></span>
+      </div>
+      <div class="trust-item">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-4.4-7.7L21 4l-.7 4.4c.5 1.1.7 2.3.7 3.6Z"/><path d="M8.5 10.5c.5 2.5 3.5 5.5 6 6l1.5-1.5 3 1v3c-5.5.5-13.5-7.5-13-13h3l1 3-1.5 1.5Z"/></svg></span>
+        <span><b>WhatsApp confirmation</b><span>Every order, personally confirmed</span></span>
+      </div>
+    </div>
+  </div>
+
+  <section class="block wrap" aria-labelledby="catH">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">Browse</span>
+        <h2 id="catH">Shop by <em>category</em></h2>
+      </div>
+      <a class="more" href="#" onclick="navigate('shop');return false">Shop all ${all.length} pieces →</a>
+    </div>
+    <div class="cat-grid">
+      ${cats.map(c => {
+        const n = all.filter(p => p.category_id === c.id).length;
+        const rep = all.find(p => p.category_id === c.id) || { id: c.id, name: c.name, category_id: c.id, tags: [] };
+        return `<a class="cat-tile" href="#" onclick="navigate('shop','${c.id}');return false">
+          <span class="cat-art">${beadArtSVG(rep, c.name)}</span>
+          <span class="veil"></span>
+          <span class="lbl"><b>${esc(c.name)}</b><span>${esc(c.description || '')} · ${n} ${n === 1 ? 'piece' : 'pieces'}</span></span>
+        </a>`;
+      }).join('')}
     </div>
   </section>
 
-  <section class="section section-alt" aria-label="Featured Products">
-    <div class="container">
-      <div class="sec-hdr">
-        <div><div class="sec-eyebrow">Handpicked for you</div><h2 class="sec-title">Featured <em>Pieces</em></h2></div>
-        <span class="link-arrow" onclick="navigate('shop')" style="cursor:pointer">View all →</span>
+  <section class="block wrap" aria-labelledby="featH">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">Handpicked</span>
+        <h2 id="featH">Featured <em>pieces</em></h2>
       </div>
-      <div class="products-grid">${featured.map(productCardHTML).join('')}</div>
+      <a class="more" href="#" onclick="navigate('shop');return false">View all →</a>
     </div>
+    <p class="intro">The pieces the studio flags as featured in the live catalogue — start here if you're new.</p>
+    <div class="rail">${featured.map(productCardHTML).join('')}</div>
   </section>
 
-  ${saleProds.length ? `<section class="sale-section">
-    <div class="sale-inner">
-      <div class="sale-eyebrow">Limited time — Pakistan exclusive</div>
-      <div class="sale-title">Sale is Live ✦</div>
-      <div class="sale-sub">Up to <strong>${maxOff}%</strong> off on selected pieces</div>
-      <button class="btn-white" onclick="navigate('shop','sale')">Shop Sale Now</button>
+  ${saleProds.length ? `<section class="block wrap" aria-labelledby="saleH">
+    <div class="sale-band">
+      <span class="kicker">Limited time — Pakistan exclusive</span>
+      <h2 id="saleH">The sale is live</h2>
+      <p>Up to <b>${maxOff}% off</b> selected pieces — ${saleProds.map(p => esc(p.name)).join(', ')}.</p>
+      <a class="btn btn-light" href="#" onclick="navigate('shop','sale');return false">Shop the Sale</a>
     </div>
   </section>` : ''}
 
-  <section class="section">
-    <div class="container">
-      <div class="about-grid">
-        <div class="about-visual">
-          <div class="about-card-big">📿</div>
-          <div class="about-card-small"><h4>Permanent Jewellery</h4><p>Welded on. Worn forever.</p></div>
-        </div>
-        <div>
-          <span class="sec-eyebrow">Our Story</span>
-          <h2 class="sec-title" style="margin-bottom:20px">From Beads to <em>Forever Pieces</em></h2>
-          <p class="about-body">What started as a love for beaded accessories grew into Pakistan's go-to handmade jewellery brand — offering everything from playful phone charms to permanent bracelets welded right onto your wrist.</p>
-          <p class="about-body">Every piece is handpicked with intention. We believe jewellery should feel like <em style="font-family:'Fraunces',serif;font-style:italic;color:var(--p2)">you</em>.</p>
-          <button class="btn-outline" onclick="navigate('about')" style="border-radius:50px">Our Story →</button>
+  <section class="block wrap" aria-labelledby="allH">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">The collection</span>
+        <h2 id="allH">Every piece, <em>handmade</em></h2>
+      </div>
+      <a class="more" href="#" onclick="navigate('shop');return false">Open the shop →</a>
+    </div>
+    <div class="grid">${all.map(productCardHTML).join('')}</div>
+  </section>
+
+  ${perm ? `<section class="block wrap" aria-labelledby="permH">
+    <div class="feature">
+      <div class="media">${productArtHTML(perm, 'A wrist wearing a fine gold permanent bracelet')}</div>
+      <div class="txt">
+        <span class="kicker">Permanent Jewellery</span>
+        <h2 id="permH">Welded on. <em style="color:var(--grape)">Forever yours.</em></h2>
+        <p>Our signature permanent bracelet is welded directly onto your wrist — no clasp, no taking it off, a forever look in gold-filled chain — the signature piece of the range, at ${formatPKR(salePrice(perm))}.</p>
+        <a class="btn btn-primary" href="#" onclick="navigate('product','${perm.id}');return false">Meet the ${esc(perm.name)}</a>
+      </div>
+    </div>
+  </section>` : ''}
+
+  <section class="block wrap" id="story" aria-labelledby="storyH">
+    <div class="story">
+      <div class="media">${productArtHTML(all.find(p => p.category_id === 'bracelets') || all[0], 'Hands stringing colourful seed beads at a maker\'s workbench')}</div>
+      <div>
+        <span class="kicker">Our Story</span>
+        <h2 id="storyH">From beads gifted to friends, to <em style="color:var(--grape)">forever pieces</em></h2>
+        <p>Beads N Charms began as a simple love for beaded accessories — colourful, playful, and personal. What started as handmade bracelets gifted to friends quickly grew into one of Pakistan's favourite handmade jewellery brands.</p>
+        <p>Today the range runs from delicate charms and beaded bracelets to permanent jewellery, welded right onto your wrist — shipped across Pakistan with Cash on Delivery available.</p>
+        <div class="values">
+          <div class="value"><b>Handcrafted</b><span>Each piece is made by hand, not mass-produced.</span></div>
+          <div class="value"><b>Pakistan-made</b><span>Proudly Pakistani — local craftsmanship, shipped nationwide.</span></div>
+          <div class="value"><b>Personal</b><span>Orders confirmed one-to-one on WhatsApp, every time.</span></div>
         </div>
       </div>
     </div>
   </section>
 
-  <div class="insta-label">✦ Follow us <a href="https://instagram.com/beads_ncharmss" target="_blank" rel="noopener">@beads_ncharmss</a> ✦</div>
-  <div class="insta-strip">
-    ${[['linear-gradient(135deg,#E8D5F5,#C4A8D8)','📿'],['linear-gradient(135deg,#F7F3EE,#E8D5F5)','💜'],['linear-gradient(135deg,#C4A8D8,#9B7BB8)','✨'],['linear-gradient(135deg,#EDE6DC,#E8D5F5)','💍'],['linear-gradient(135deg,#9B7BB8,#6B4E9B)','📱'],['linear-gradient(135deg,#F7F3EE,#C4A8D8)','🌸']].map(([bg, em]) => `<a href="https://instagram.com/beads_ncharmss" target="_blank" rel="noopener" class="insta-tile" style="background:${bg}">${em}</a>`).join('')}
-  </div>
-
-  <section class="newsletter-section">
-    <div class="newsletter-inner">
-      <h2>Get Exclusive Offers 💜</h2>
-      <p>New arrivals, restocks & member-only discounts — first in your inbox.</p>
-      <div class="newsletter-form">
-        <input type="email" id="nlEmail" placeholder="your@email.com">
-        <button onclick="handleNewsletter()">Subscribe</button>
+  <section class="block wrap" aria-labelledby="howH">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">Ordering</span>
+        <h2 id="howH">How ordering <em>works</em></h2>
       </div>
-      <p style="font-size:11px;opacity:.6;margin-top:10px">No spam. Unsubscribe anytime.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="num">01</span><b>Pick your pieces</b><p>Browse the collection and add favourites to your bag.</p></div>
+      <div class="step"><span class="num">02</span><b>Check out in minutes</b><p>Delivery details plus a discount code if you have one — WELCOME10 works on every order.</p></div>
+      <div class="step"><span class="num">03</span><b>Confirm on WhatsApp</b><p>Your order opens in WhatsApp ready to send, and the studio confirms it personally.</p></div>
+      <div class="step"><span class="num">04</span><b>Pay at your door</b><p>Cash on Delivery nationwide — or EasyPaisa / JazzCash. ${formatPKR(CONFIG.DELIVERY_FEE)} delivery, free above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}.</p></div>
+    </div>
+  </section>
+
+  <section class="block wrap" aria-labelledby="faqH">
+    <div class="sec-head">
+      <div>
+        <span class="kicker">Good to know</span>
+        <h2 id="faqH">Questions, <em>answered</em></h2>
+      </div>
+    </div>
+    <div class="faq">
+      <details class="faq-item">
+        <summary>How much is delivery, and when is it free?</summary>
+        <div class="a">Delivery is a flat ${formatPKR(CONFIG.DELIVERY_FEE)} anywhere in Pakistan. Orders above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)} ship free — your bag shows a progress bar so you always know how close you are.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Which payment methods do you accept?</summary>
+        <div class="a">Cash on Delivery (pay at your doorstep), EasyPaisa and JazzCash. Choose your method at checkout; every order is confirmed with you on WhatsApp.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Which discount codes can I use?</summary>
+        <div class="a">The live codes from the store: WELCOME10 for 10% off any order, SAVE200 for ${formatPKR(200)} off orders above ${formatPKR(1500)}, BNC20 for 20% off orders above ${formatPKR(2000)}, and FREESHIP for free delivery. Enter them in your bag or at checkout.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What is permanent jewellery?</summary>
+        <div class="a">A fine chain measured to your wrist and welded closed — no clasp, nothing to take off. Our ${perm ? esc(perm.name) : 'permanent bracelet'} (${perm ? formatPKR(salePrice(perm)) : ''}) is gold-filled chain, designed to be worn every day.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Can I track my order?</summary>
+        <div class="a">Yes — the live store has an order tracking page, and your order number (shown when you place an order) is confirmed again on WhatsApp.</div>
+      </details>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="news">
+      <span class="kicker">The Bead Letter</span>
+      <h2>New drops, first</h2>
+      <p>Join the list to hear about new pieces and studio news first.</p>
+      <div class="newsletter-form">
+        <input type="email" id="nlEmail" placeholder="you@example.com" autocomplete="email">
+        <button class="btn btn-berry" onclick="handleNewsletter()">Join the list</button>
+      </div>
+      <p class="fine">No spam. Unsubscribe anytime.</p>
     </div>
   </section>
   </main>` + footerHTML();
@@ -113,7 +215,7 @@ async function handleNewsletter() {
   const email = document.getElementById('nlEmail')?.value.trim();
   if (!email || !email.includes('@')) { toast('Please enter a valid email', 'err'); return; }
   const ok = await DB.subscribe(email, '');
-  if (ok) { toast('Subscribed! Welcome to Beads N Charms 💜'); document.getElementById('nlEmail').value = ''; }
+  if (ok) { toast('Subscribed! Welcome to The Bead Letter'); document.getElementById('nlEmail').value = ''; }
   else toast('Already subscribed!', 'info');
 }
 
@@ -142,9 +244,9 @@ function renderShop(filterCat = null) {
       <div class="sidebar-section">
         <div class="sidebar-title">Categories</div>
         <div class="filter-opt ${!activeCat && !isSale ? 'active' : ''}" onclick="navigate('shop')">All Products</div>
-        <div class="filter-opt ${isSale ? 'active' : ''}" onclick="navigate('shop','sale')">🏷️ On Sale</div>
+        <div class="filter-opt ${isSale ? 'active' : ''}" onclick="navigate('shop','sale')">On Sale</div>
         ${cats.map(c => `<div class="filter-opt ${activeCat === c.id ? 'active' : ''}" onclick="navigate('shop','${c.id}')">
-          ${c.emoji} ${esc(c.name)}
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--grape);margin-right:2px"></span> ${esc(c.name)}
           <span class="filter-opt-count">${DB.getProds().filter(p => p.category_id === c.id).length}</span>
         </div>`).join('')}
       </div>
@@ -173,7 +275,7 @@ function renderShop(filterCat = null) {
         </div>
         <button class="btn-outline btn-sm filter-toggle" onclick="toggleFilters(true)" aria-controls="shopSidebar" aria-expanded="false">Filters</button>
       </div>
-      <div class="products-grid" id="shopGrid">${prods.map(productCardHTML).join('') || '<div class="empty-grid">No products found.</div>'}</div>
+      <div class="grid" id="shopGrid">${prods.map(productCardHTML).join('') || '<div class="empty-grid">No products found.</div>'}</div>
     </div>
   </div>` + footerHTML();
 }
@@ -230,16 +332,15 @@ async function renderProductPage(id) {
   // Gallery
   const allImages = [p.image_url, ...(p.images || [])].filter(Boolean);
   const galleryHTML = allImages.length
-    ? `<div class="pdp-main-img" id="mainImg" style="background:${p.color}">
-        <img src="${allImages[0]}" id="mainImgEl" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:24px" onerror="this.outerHTML='<span style=\\"font-size:7rem\\">${p.emoji}</span>'">
+    ? `<div class="pdp-main-img" id="mainImg" style="background:${p.color};overflow:hidden">
+        <img src="${allImages[0]}" id="mainImgEl" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:24px" onerror="artFallback(this,'${p.id}')">
        </div>
        <div class="pdp-thumb-row">
          ${allImages.map((img, i) => `<div class="pdp-thumb ${i === 0 ? 'active' : ''}" onclick="switchImg('${img}',this)">
-           <img src="${img}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">
+           <img src="${img}" style="width:100%;height:100%;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">
          </div>`).join('')}
-         ${allImages.length === 0 ? `<div class="pdp-thumb active" style="background:${p.color}">${p.emoji}</div>` : ''}
        </div>`
-    : `<div class="pdp-main-img" style="background:${p.color}"><span style="font-size:7rem">${p.emoji}</span></div>`;
+    : `<div class="pdp-main-img" style="background:${p.color};overflow:hidden">${beadArtSVG(p)}</div>`;
 
   // Variants
   const variantsHTML = p.has_variants && p.variants?.length
@@ -283,7 +384,7 @@ async function renderProductPage(id) {
         <meta itemprop="priceCurrency" content="PKR">
         <meta itemprop="availability" content="${p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'}">
       </div>
-      ${p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 && p.in_stock ? `<div style="font-size:12px;color:var(--sale);font-weight:600;margin-bottom:12px">⚠️ Only ${p.stock_qty} left in stock!</div>` : ''}
+      ${p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 && p.in_stock ? `<div style="font-size:12px;color:var(--sale);font-weight:600;margin-bottom:12px">Only ${p.stock_qty} left in stock!</div>` : ''}
       ${!p.in_stock ? '<div class="badge-oos" style="display:inline-block;margin-bottom:16px;padding:6px 14px;border-radius:8px">Currently Out of Stock</div>' : ''}
       <p class="pdp-desc" itemprop="description">${esc(p.description || '')}</p>
       ${variantsHTML}
@@ -294,9 +395,9 @@ async function renderProductPage(id) {
       </button>
       <div class="pdp-tags">${(p.tags || []).map(t => `<span class="pdp-tag">#${t}</span>`).join('')}</div>
       <div class="pdp-info-strip">
-        <div class="pdp-info-item"><div class="pdp-info-icon">🚚</div><div class="pdp-info-label">Free Delivery</div><div class="pdp-info-sub">Orders above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</div></div>
-        <div class="pdp-info-item"><div class="pdp-info-icon">📦</div><div class="pdp-info-label">Cash on Delivery</div><div class="pdp-info-sub">Pay when it arrives</div></div>
-        <div class="pdp-info-item"><div class="pdp-info-icon">💜</div><div class="pdp-info-label">Handcrafted</div><div class="pdp-info-sub">Made in Pakistan</div></div>
+        <div class="pdp-info-item"><div class="pdp-info-icon" aria-hidden="true">—</div><div class="pdp-info-label">Free Delivery</div><div class="pdp-info-sub">Orders above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</div></div>
+        <div class="pdp-info-item"><div class="pdp-info-icon" aria-hidden="true">—</div><div class="pdp-info-label">Cash on Delivery</div><div class="pdp-info-sub">Pay when it arrives</div></div>
+        <div class="pdp-info-item"><div class="pdp-info-icon" aria-hidden="true">—</div><div class="pdp-info-label">Handcrafted</div><div class="pdp-info-sub">Made in Pakistan</div></div>
       </div>
     </div>
   </div>
@@ -339,7 +440,7 @@ async function renderProductPage(id) {
 
   ${related.length ? `<div class="related-section"><div class="container">
     <div class="sec-hdr"><div><div class="sec-eyebrow">More from ${catName(p.category_id)}</div><h2 class="sec-title">You May Also <em>Like</em></h2></div></div>
-    <div class="products-grid">${related.map(productCardHTML).join('')}</div>
+    <div class="grid">${related.map(productCardHTML).join('')}</div>
   </div></div>` : ''}
   ` + footerHTML();
 }
@@ -390,7 +491,7 @@ async function submitProductReview(productId) {
   if (!name)   { toast('Please enter your name', 'err'); return; }
   if (!rating) { toast('Please select a rating', 'err'); return; }
   const ok = await DB.submitReview(productId, name, rating, comment);
-  if (ok) toast('Review submitted! It will appear after approval 💜');
+  if (ok) toast('Review submitted! It will appear after approval');
   else    toast('Could not submit review. Please try again.', 'err');
 }
 
@@ -476,12 +577,12 @@ function renderCheckout() {
           </label>
           <label class="pay-opt" id="payOpt-easypaisa">
             <input type="radio" name="payment" value="easypaisa" onchange="selectPayOpt('easypaisa')">
-            <div><div class="pay-opt-name">📱 EasyPaisa</div><div class="pay-opt-desc">Send to our account & share screenshot</div></div>
+            <div><div class="pay-opt-name">EasyPaisa</div><div class="pay-opt-desc">Send to our account & share screenshot</div></div>
             <span class="pay-opt-chip" style="background:var(--p5);color:var(--p1)">Manual</span>
           </label>
           <label class="pay-opt" id="payOpt-jazzcash">
             <input type="radio" name="payment" value="jazzcash" onchange="selectPayOpt('jazzcash')">
-            <div><div class="pay-opt-name">💜 JazzCash</div><div class="pay-opt-desc">Send to our account & share screenshot</div></div>
+            <div><div class="pay-opt-name">JazzCash</div><div class="pay-opt-desc">Send to our account & share screenshot</div></div>
             <span class="pay-opt-chip" style="background:var(--p5);color:var(--p1)">Manual</span>
           </label>
         </div>
@@ -499,7 +600,7 @@ function renderCheckout() {
             const p = DB.getProd(item.id);
             if (!p) return '';
             const sp = Cart.salePrice(p);
-            const img = p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : p.emoji;
+            const img = p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;border-radius:10px" onerror="artFallback(this,'${p.id}')">` : beadArtSVG(p);
             return `<div class="oi-row">
               <div class="oi-thumb" style="background:${p.color}">${img}</div>
               <div class="oi-name">${esc(p.name)}${item.variant ? `<div class="oi-qty">${esc(item.variant)}</div>` : ''}
@@ -647,7 +748,7 @@ function showOrderFailure(o) {
     document.body.appendChild(el);
   }
   el.innerHTML = `<div class="modal-box">
-    <div class="modal-icon">⚠️</div>
+    <div class="modal-icon">!</div>
     <div class="modal-title">Order Not Completed</div>
     <div class="modal-sub">Something went wrong saving your order, so it has <strong>not</strong> been placed.
       Your cart is safe — nothing was lost. Send us the details on WhatsApp and we will confirm it manually,
@@ -703,10 +804,10 @@ async function trackOrder() {
         </div>
         <div style="font-size:13px;color:var(--mid)">
           <div style="margin-bottom:6px">📅 Placed: ${new Date(o.created_at).toLocaleDateString('en-PK', { day:'numeric', month:'long', year:'numeric' })}</div>
-          <div style="margin-bottom:6px">📦 Items: ${formatPKR(o.subtotal)}</div>
-          <div style="margin-bottom:6px">🚚 Delivery: ${o.delivery === 0 ? 'FREE' : formatPKR(o.delivery)}</div>
+          <div style="margin-bottom:6px">Items: ${formatPKR(o.subtotal)}</div>
+          <div style="margin-bottom:6px">Delivery: ${o.delivery === 0 ? 'FREE' : formatPKR(o.delivery)}</div>
           <div style="font-weight:700;color:var(--dk);margin-top:10px">Total Paid: ${formatPKR(o.total)}</div>
-          ${o.tracking_number ? `<div style="margin-top:10px;padding:10px;background:var(--p6);border-radius:8px">📦 Tracking: <strong>${esc(o.tracking_number)}</strong></div>` : ''}
+          ${o.tracking_number ? `<div style="margin-top:10px;padding:10px;background:var(--p6);border-radius:8px">Tracking: <strong>${esc(o.tracking_number)}</strong></div>` : ''}
         </div>
       </div>`;
   } catch(e) { result.innerHTML = '<p style="color:var(--sale);font-size:13px">Could not fetch order. Please try again.</p>'; }
@@ -730,13 +831,13 @@ function renderAbout() {
         <p style="font-size:15px;color:var(--mid);line-height:1.85;margin-bottom:32px">Today, we offer a full range of handpicked jewellery online — from delicate charms and beaded bracelets to permanent jewellery, welded right onto your wrist. We ship across Pakistan with Cash on Delivery available.</p>
         <button class="btn-fill" onclick="navigate('shop')" style="border-radius:50px;padding:14px 32px;font-size:13px">Shop the Collection</button>
       </div>
-      <div style="background:var(--p6);border-radius:24px;height:400px;display:flex;align-items:center;justify-content:center;font-size:7rem">📿</div>
+      <div style="background:var(--p6);border-radius:24px;height:400px;overflow:hidden">${beadArtSVG(DB.getProds().find(x => x.category_id === 'bracelets') || DB.getProds()[0])}</div>
     </div>
     <div style="text-align:center;margin-bottom:32px"><span class="sec-eyebrow">Our Values</span><h2 class="sec-title">What We Stand <em>For</em></h2></div>
     <div class="values-row">
-      <div class="value-card"><div class="value-icon-big">💜</div><h3>Handcrafted with Love</h3><p>Every piece is made with care, attention, and a genuine love for the craft. No mass production — only intentional pieces.</p></div>
-      <div class="value-card"><div class="value-icon-big">✨</div><h3>Pinterest-Inspired</h3><p>We curate aesthetics you actually pin — delicate, dreamy, and editorial. Your mood board, brought to life.</p></div>
-      <div class="value-card"><div class="value-icon-big">📍</div><h3>Pakistan-Made</h3><p>Proudly Pakistani. We support local craftsmanship and ship nationwide with cash on delivery across Pakistan.</p></div>
+      <div class="value-card"><div class="value-icon-big">♥</div><h3>Handcrafted with Love</h3><p>Every piece is made with care, attention, and a genuine love for the craft. No mass production — only intentional pieces.</p></div>
+      <div class="value-card"><div class="value-icon-big">✦</div><h3>Pinterest-Inspired</h3><p>We curate aesthetics you actually pin — delicate, dreamy, and editorial. Your mood board, brought to life.</p></div>
+      <div class="value-card"><div class="value-icon-big">◆</div><h3>Pakistan-Made</h3><p>Proudly Pakistani. We support local craftsmanship and ship nationwide with cash on delivery across Pakistan.</p></div>
     </div>
     <div class="perm-banner">
       <div><h2>Permanent Jewellery ✦</h2><p>Our signature service — a fine chain bracelet, anklet, or necklace welded onto your body with no clasp. It stays forever. Available at our pop-up stalls.</p></div>
@@ -760,8 +861,8 @@ function renderContact() {
       <p>Questions about an order, custom pieces, or permanent jewellery? We reply within a few hours.</p>
       <div class="contact-item"><div class="contact-icon ig">${brandIcon('instagram',20)}</div><div><h4>Instagram</h4><p><a href="https://instagram.com/beads_ncharmss" target="_blank" style="color:var(--p1)">@beads_ncharmss</a> — DMs open</p></div></div>
       <div class="contact-item"><div class="contact-icon wa">${brandIcon('whatsapp',20)}</div><div><h4>WhatsApp</h4><p><a href="https://wa.me/${CONFIG.WHATSAPP_NUMBER}" target="_blank" style="color:var(--p1)">+92 320 5586296</a></p></div></div>
-      <div class="contact-item"><div class="contact-icon">📍</div><div><h4>Location</h4><p>Pakistan — shipping nationwide, COD available</p></div></div>
-      <div class="contact-item"><div class="contact-icon">⏰</div><div><h4>Response Time</h4><p>Within 24 hours on all channels</p></div></div>
+      <div class="contact-item"><div class="contact-icon">◆</div><div><h4>Location</h4><p>Pakistan — shipping nationwide, COD available</p></div></div>
+      <div class="contact-item"><div class="contact-icon">◷</div><div><h4>Response Time</h4><p>Within 24 hours on all channels</p></div></div>
     </div>
     <div class="contact-form-card">
       <h3>Send a Message</h3>
@@ -784,7 +885,7 @@ function renderContact() {
   </div>
   <div class="modal-bg" id="contactSuccessModal">
     <div class="modal-box">
-      <div class="modal-icon">💜</div>
+      <div class="modal-icon">✓</div>
       <div class="modal-title">Message Received!</div>
       <div class="modal-sub">We'll get back to you within 24 hours. DM us on Instagram too!</div>
       <button class="btn-fill" onclick="closeModal('contactSuccessModal');renderPage('home')" style="border-radius:50px;padding:14px 32px;font-size:13px">Back to Home</button>
