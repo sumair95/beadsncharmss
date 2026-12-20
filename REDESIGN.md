@@ -208,3 +208,32 @@ these values; v4 keeps them.
   end-to-end test order was run on this branch.
 - Still pending (data, not code): delete the duplicate Beaded
   Friendship Bracelet row in Supabase.
+
+## Update — 21 Dec 2026: dark-mode colour fix and narrow layout
+
+Live since 21 Dec 2026 (PR #4, merge c01e6781). A screenshot then showed
+the Our Story/About value cards ("Handcrafted with Love",
+"Pinterest-Inspired", "Pakistan-Made") as white cards with almost
+invisible pale text in dark mode, and the Permanent Jewellery panel as
+light lavender with white text and a pale "Book a Session" button.
+
+Root cause: legacy appendix rules hard-coded `background:#fff` while
+text used tokens (`--dk`/`--mid` → `--ink`/`--ink-soft`) that lighten
+in dark mode; the permanent banner gradient used `--p1`/`--p2`, which
+also lighten in dark mode; white buttons used `--plum-deep` text, which
+is near-white in dark mode.
+
+Fix, using tokens so light mode is unchanged in appearance:
+- Value cards, contact form card, modal box, admin login/stat/admin
+  cards and action buttons now use `background:var(--surface)` with
+  `var(--ink)` / `var(--ink-soft)` text and `var(--line)` borders.
+- Permanent banner keeps a fixed deep gradient (`#45225e → #7440b8`)
+  in both modes, so white text stays readable; white/light buttons use
+  fixed deep-plum text (`#331743`) in both modes.
+- Admin sidebar is fixed deep plum (`#241233`) in both modes; berry
+  buttons/badges and the cart count use dark text in dark mode where
+  the berry token lightens; `.btn-fill` gets the same dark-mode
+  treatment as `.btn-primary`.
+- Product grid/rail tracks are now `minmax(0,1fr)` so cards cannot
+  overflow into a half-width single column around 635px; two columns
+  where they fit, one full-width column at 360px and below.

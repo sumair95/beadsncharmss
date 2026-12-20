@@ -313,3 +313,47 @@ voice input on a physical phone — please try those in the preview.
 6. Only then announce the chatbot to customers.
 
 Until step 3 is approved, nothing is pushed and the live site is unchanged.
+
+## 11. Update — 21 Dec 2026: voice fix and minor live fixes
+
+The chatbot went live with the exact redesign on 21 Dec 2026 (PR #4).
+Voice input was then reported not working on a phone, and this patch
+fixes it properly:
+
+- **Mic is always visible.** Previously it was hidden unless the browser
+  exposed speech recognition, and errors reset silently — on iPhone
+  Safari it simply was not there.
+- **Where supported** (Android Chrome, desktop Chrome): tapping the mic
+  starts listening in the selected language (`ur-PK` for Urdu/Roman
+  Urdu, `en-PK` for English, with a one-time fallback tag if the browser
+  rejects the language), interim words appear in the message box as you
+  speak, the mic pulses with a "Listening…" label, tapping again stops,
+  and the final transcript is sent as your message.
+- **Specific error messages** in the customer's language for permission
+  denied, no speech heard, microphone unavailable, and network loss —
+  never a silent dead button. Permission/audio errors also offer the
+  WhatsApp voice-note alternative.
+- **Where not supported** (notably iPhone Safari): tapping the mic
+  explains this in the customer's language and offers two working
+  alternatives — dictate with the phone keyboard's mic inside the
+  message box, or send a WhatsApp voice note via a prefilled link.
+  True in-chat voice transcription on iPhone needs a backend:
+  `CHATBOT_CONFIG.transcriptionEndpoint` is the placeholder (empty by
+  default). It must be your own server-side endpoint (e.g. a Supabase
+  Edge Function) with the provider key stored on the server — never in
+  website code. Expected shape: POST `{audio, language}` →
+  `{transcript: "..."}`.
+- A single-product price question now returns exactly that product
+  ("Pearl Beaded Bracelet is PKR 850 and is in stock.") instead of
+  extra near-matches. Category, budget and browse questions still show
+  several pieces.
+- Quick-reply chips wrap inside the panel instead of overflowing, and
+  the proactive greeting bubble auto-dismisses after a few seconds, on
+  scroll, or on open.
+
+Automated checks for this patch: 26/26 passed, including stubbed
+speech-recognition success (interim + final transcript submitted),
+permission-denied message with WhatsApp alternative, and the
+unsupported-browser explanation with WhatsApp voice-note link. Still to
+verify on a real phone: Android Chrome voice, iPhone Safari fallback,
+and Urdu recognition quality.

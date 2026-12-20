@@ -226,14 +226,18 @@
 
 .bnc-chat-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 7px;
-  overflow-x: auto;
+  overflow: visible;
   padding: 8px 14px 4px;
-  scrollbar-width: none;
+  max-width: 100%;
+  box-sizing: border-box;
 }
-.bnc-chat-chips::-webkit-scrollbar { display: none; }
 .bnc-chat-chip {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
   min-height: 38px;
   padding: 8px 12px;
   border: 1px solid var(--line, #e8def3);
@@ -405,5 +409,7 @@
 }
 .bnc-chat-mic[hidden] { display: none; }
 .bnc-chat-mic svg { width: 21px; height: 21px; }
-.bnc-chat-mic.listening { background: #c2275e; color: #fff; }
+.bnc-chat-mic.listening { background: #c2275e; color: #fff; border-color: #c2275e; animation: bnc-chat-pulse 1.2s ease-in-out infinite; }
+@keyframes bnc-chat-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(194,39,94,.45); } 50% { box-shadow: 0 0 0 8px rgba(194,39,94,0); } }
+@media (prefers-reduced-motion: reduce) { .bnc-chat-mic.listening { animation: none; } }
 .bnc-chat-bubble[dir="rtl"] { text-align: right; }
