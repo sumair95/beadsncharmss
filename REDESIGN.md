@@ -74,3 +74,137 @@ The user reported exactly that. This branch ports the preview itself.
   after merge). No end-to-end test order was run on this branch.
 - Still pending (data, not code): delete the duplicate Beaded
   Friendship Bracelet row in Supabase.
+
+---
+
+## Redesign v4 (exact match) — 1 December 2026: the live store, rebuilt to match the preview exactly
+
+### Why v4 exists
+v2 ported the preview's structure and v3 fixed the four live defects v2
+introduced (duplicate product, squeezed shop grid, cart badge, search
+overlay). The live store after PR #3 was correct in structure, but the
+user reported it was still not right and had "a lot of errors": the
+preview was more awesome, the live one was not. The remaining gap was
+visual, not structural — the preview's watercolour product photography,
+its exact shop / cart / checkout / PDP layouts, and several small live
+defects the port had left behind. v4 is a clean rebuild against the
+preview itself, not another token tweak.
+
+### Correction to the v2 record above
+The v2 section claims the preview's embedded catalogue was the repo's
+fallback data and differed from the live database (e.g. "Moon & Star
+Charm Bracelet PKR 1,200"). That was wrong. The exact-match inspection
+extracted the preview's catalogue and compared it with the live DB:
+**they are identical** — 8 products, same names and prices (Pearl
+Beaded Bracelet PKR 850; Moon & Star Charm Set PKR 650, −30% → PKR 455;
+Permanent Gold Bracelet PKR 2,500; Butterfly Keychain PKR 450, −22% →
+PKR 351; Crystal Drop Earrings PKR 700; Layered Chain Necklace PKR
+1,200, −21% → PKR 948; Strawberry Phone Charm PKR 380; Beaded
+Friendship Bracelet PKR 650, −23% → PKR 501), same 6 categories, same
+codes (WELCOME10 / SAVE200 / FREESHIP / BNC20), same delivery
+(PKR 300, free above PKR 2,000), same WhatsApp number. No
+name/price discrepancy was found, so no live value was changed and
+nothing had to be flagged. The live shop after PR #3 already showed
+these values; v4 keeps them.
+
+### What v4 changes
+- **Real preview artwork, shipped.** The preview's 10 watercolour
+  illustrations (hero flat-lay, hands-stringing-beads story photo, and
+  one image per product) were extracted from the preview, resized for
+  the web (hero/story 1200px wide, products 800px, WebP quality 78 —
+  527 KB total, ~703 KB as base64) and shipped as data URIs in two new
+  files, `js/artwork-a.js` and `js/artwork-b.js` (split only to keep
+  each file small enough to push through the GitHub connector).
+  A real `image_url` uploaded in Supabase still wins over artwork;
+  bead-art SVG survives only as a last-resort fallback for products
+  the preview never drew (e.g. a future admin addition).
+- **`css/styles.css` is the preview CSS verbatim** (40,410 chars),
+  plus a curated legacy appendix containing only the rules the admin
+  panel, policy pages, modals, forms, About/Contact pages and loading
+  skeletons still need. Removed: every legacy shop / PDP / checkout /
+  cart / search rule, the two aspect-ratio overrides that distorted
+  the preview proportions (hero frame 4/3.4 → 4/4.6; permanent feature
+  4/3 → min-height 320px), and the legacy toast. Also fixed in the
+  appendix: classes the live code uses but no stylesheet ever defined
+  (`.btn-fill`, `.btn-outline`, `.btn-white`, `.sec-eyebrow`,
+  `.sec-title`, `.sec-hdr`, `.breadcrumb`, `.container`, `.wa-float`,
+  `.socials`/`.social-btn`) — these rendered unstyled on the live
+  site (plain browser buttons, plain text).
+- **`index.html` is the preview shell**: toast with View Bag button,
+  scrim, static nav + cart drawers, full-screen `.search-pop`
+  overlay, preview font URL (Fraunces 400–700 + Plus Jakarta Sans
+  400–800), `<meta name="color-scheme" content="light dark">`.
+  Removed: the tagline rotator (it targeted `#announceLeft` /
+  `#announceTagline`, which do not exist), `initScrollAnimations`
+  (it set cards/tiles to opacity 0 and relied on IntersectionObserver),
+  `initCatDropdown`, the legacy cart overlay/drawer and `.search-over`.
+- **`js/ui.js` rewritten to the preview's APIs**: preview drawer /
+  search / cart / toast, photo-first `productArtHTML` /
+  `beadThumbHTML` / `categoryArtHTML`, preview header (wordmark,
+  nav, search + bag icons) and preview footer (real page links only —
+  the preview's "Redesign Report" and "Current live store" links are
+  NOT shipped; the footer instead links to Shop / Help / Good to
+  know / Contact / Admin). Cart drawer is the preview's `.drawer.right`
+  with free-delivery progress, promo input, totals and
+  "Checkout — PKR X" berry button. Promo state is shared between the
+  drawer and checkout (`_discountData`, `cartTotals()`); FREESHIP now
+  correctly means free delivery only (previously the discount amount
+  and the free delivery could both apply).
+- **`js/pages.js` rewritten**: home (flat-lay hero, photo category
+  tiles, story photo, no report CTA), shop (preview chips toolbar +
+  searchbox + sort, no sidebar), PDP (preview `.pdp` grid, price-row
+  with Save badge, qty stepper, "Add to Bag — PKR X", SVG-icon
+  pdp-points — the old pdp-info-strip used literal "—" dashes),
+  checkout (preview `.checkout` grid, form-card, pay-opt radio
+  cards, summary-card, "Place Order" — the live Supabase
+  `DB.saveOrder` flow, success modal and failure fallback are
+  unchanged). Reviews list + write-a-review form are kept on the PDP
+  (live-only functionality, preview-styled). Track / About / Contact
+  are restyled to the same tokens; About's value icons are now inline
+  SVGs instead of ♥/✦/◆ glyphs.
+- **Emoji removed from the customer-facing store.** Remaining emoji
+  were: checkout ✉️/💵/📲/🔒, contact ◆/◷, About ♥/✦/◆, the
+  tagline-rotator emojis (dead code). None remain in the storefront;
+  the admin panel keeps its emoji picker field (data field, not
+  storefront).
+- Unchanged: `js/config.js` (Supabase), `js/admin.js`, `js/policies.js`,
+  `js/modals.js`, products, prices, discount codes, payment methods,
+  delivery rules, WhatsApp flow, admin functionality.
+
+### Deliberate deviations from the preview (marked in code)
+- The preview's "Redesign Report" view is preview-only and is NOT
+  shipped; the live footer has no report link.
+- Checkout keeps a discount form-card (the preview only has the promo
+  input in the bag drawer) so a code can still be applied at checkout.
+- The checkout button says "Place Order" (preview: "Place Order via
+  WhatsApp") because the live flow saves the order to Supabase and
+  notifies the owner on WhatsApp — the customer does not open
+  WhatsApp. The order-confirmation note says so.
+- The PDP keeps the live reviews list and write-a-review form, and
+  the About / Contact / Track pages keep their live functionality;
+  the preview has no equivalent pages, so they are styled to the
+  preview's tokens instead.
+- Product cards show a "Sold Out" badge + disabled button for
+  out-of-stock items only (preview cards have no stock line). Live
+  stock data governs: Strawberry Phone Charm is out of stock in the
+  DB while the preview shows it in stock.
+
+### Verification (before review)
+- `node --check` passes on all 8 JS files (config, artwork-a,
+  artwork-b, ui, pages, policies, admin, modals).
+- Node smoke harness (stubbed DOM/localStorage, live-like 9-row
+  catalogue with the duplicate): home renders the flat-lay hero,
+  trust strip, 6 photo category tiles, featured rail, sale band,
+  collection grid of 8, permanent feature, story photo, 4 steps,
+  5-question FAQ, Bead Letter newsletter, footer — no emoji, no
+  "Redesign Report" link; shop shows "8 products", Friendship once,
+  no sidebar markup; PDP shows price-row, qty stepper, Add to Bag;
+  cart drawer shows free-delivery progress and WELCOME10 applying
+  exactly −10%; search returns "pearl" once; checkout renders the
+  preview layout with live totals.
+- Not verified: a live browser render (Railway deploys `main` only —
+  this branch is NOT merged, so check the branch by running
+  `npx serve` locally, or after the user approves the merge). No
+  end-to-end test order was run on this branch.
+- Still pending (data, not code): delete the duplicate Beaded
+  Friendship Bracelet row in Supabase.

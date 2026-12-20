@@ -1,21 +1,40 @@
 // ============================================================
-//  BEADS N CHARMS — Page Renderers
+//  BEADS N CHARMS — Page Renderers (redesign-exact, 1 Dec 2026)
+//  Homepage / shop / PDP / checkout follow the 30 Nov preview
+//  verbatim — same sections, same order, same copy, same classes.
+//  Only the data is live (Supabase catalogue, cart, orders).
+//  Deliberate deviations from the preview are marked DEVIATION.
 // ============================================================
 
-// ── HOME (prototype homepage, live data) ──
+// ── HOME (preview homepage, live data) ──
 function uniqueProds(prods) {
   const seen = new Set();
   return prods.filter(p => { if (seen.has(p.name)) return false; seen.add(p.name); return true; });
 }
 
+function heroArtHTML() {
+  if (typeof ARTWORK !== 'undefined' && ARTWORK.hero) {
+    return `<img src="${ARTWORK.hero}" alt="Illustrated flat lay of handmade pearl, lilac and berry beaded bracelets with a gold layered chain and moon and star charms" fetchpriority="high" />`;
+  }
+  const p = DB.getProds()[0];
+  return p ? productArtHTML(p, 'Illustrated flat lay of handmade beaded bracelets') : '';
+}
+function storyArtHTML() {
+  if (typeof ARTWORK !== 'undefined' && ARTWORK.story) {
+    return `<img src="${ARTWORK.story}" alt="Illustration of hands stringing colourful seed beads at a maker's workbench" loading="lazy" />`;
+  }
+  const p = DB.getProds().find(x => x.category_id === 'bracelets') || DB.getProds()[0];
+  return p ? productArtHTML(p, 'Hands stringing colourful seed beads at a maker\'s workbench') : '';
+}
+
 function renderHome() {
-  const cats = DB.getCats();
+  const cats = DB.getCats().filter(c => uniqueProds(DB.getProds()).some(p => p.category_id === c.id));
   const all = uniqueProds(DB.getProds());
-  const featured = uniqueProds(DB.getProds().filter(p => p.featured)).slice(0, 8);
-  const saleProds = uniqueProds(DB.getProds().filter(p => p.on_sale && p.in_stock));
+  const featured = all.filter(p => p.featured).slice(0, 8);
+  const saleProds = all.filter(p => p.on_sale && p.in_stock);
   const maxOff = saleProds.length ? Math.max(...saleProds.map(p => p.sale_percent)) : 0;
   const perm = all.find(p => p.category_id === 'permanent') || all[0];
-  const heroA = all[0];
+  const heroA = all.find(p => p.name === 'Pearl Beaded Bracelet') || all[0];
   const heroB = all.find(p => p.on_sale) || all[1] || all[0];
   const heroBPrice = heroB.on_sale ? `${formatPKR(salePrice(heroB))} · −${heroB.sale_percent}%` : formatPKR(salePrice(heroB));
 
@@ -26,7 +45,7 @@ function renderHome() {
     <div class="wrap hero-in">
       <div>
         <span class="hero-eyebrow"><span class="dot"></span> Handmade Jewellery · Online Pakistan</span>
-        <h1>Wear what<br>you <em>pin.</em></h1>
+        <h1>Wear what<br />you <em>pin.</em></h1>
         <p class="lede">Pakistan's Pinterest-inspired jewellery brand. Handcrafted beaded bracelets, phone charms &amp; permanent jewellery — delivered to your doorstep with Cash on Delivery.</p>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="#" onclick="navigate('shop');return false">Shop the Collection</a>
@@ -34,14 +53,14 @@ function renderHome() {
         </div>
       </div>
       <div class="hero-media">
-        <div class="frame">${productArtHTML(heroA, 'Illustrated flat lay of handmade beaded bracelets')}</div>
+        <div class="frame">${heroArtHTML()}</div>
         <a class="hero-chip c1" href="#" onclick="navigate('product','${heroA.id}');return false">
-          <span class="hero-chip-art">${beadThumbHTML(heroA)}</span>
-          <span><span class="n">${esc(heroA.name)}</span><br><span class="p">${formatPKR(salePrice(heroA))}</span></span>
+          ${beadThumbHTML(heroA)}
+          <span><span class="n">${esc(heroA.name)}</span><br /><span class="p">${formatPKR(salePrice(heroA))}</span></span>
         </a>
         <a class="hero-chip c2" href="#" onclick="navigate('product','${heroB.id}');return false">
-          <span class="hero-chip-art">${beadThumbHTML(heroB)}</span>
-          <span><span class="n">${esc(heroB.name)}</span><br><span class="p">${heroBPrice}</span></span>
+          ${beadThumbHTML(heroB)}
+          <span><span class="n">${esc(heroB.name)}</span><br /><span class="p">${heroBPrice}</span></span>
         </a>
       </div>
     </div>
@@ -79,12 +98,9 @@ function renderHome() {
     <div class="cat-grid">
       ${cats.map(c => {
         const n = all.filter(p => p.category_id === c.id).length;
-        const rep = all.find(p => p.category_id === c.id) || { id: c.id, name: c.name, category_id: c.id, tags: [] };
-        return `<a class="cat-tile" href="#" onclick="navigate('shop','${c.id}');return false">
-          <span class="cat-art">${beadArtSVG(rep, c.name)}</span>
-          <span class="veil"></span>
-          <span class="lbl"><b>${esc(c.name)}</b><span>${esc(c.description || '')} · ${n} ${n === 1 ? 'piece' : 'pieces'}</span></span>
-        </a>`;
+        const rep = all.find(p => p.category_id === c.id);
+        return `<a class="cat-tile" href="#" onclick="navigate('shop','${c.id}');return false">${categoryArtHTML(c, rep)}
+          <span class="veil"></span><span class="lbl"><b>${esc(c.name)}</b><span>${esc(c.description || '')} · ${n} ${n === 1 ? 'piece' : 'pieces'}</span></span></a>`;
       }).join('')}
     </div>
   </section>
@@ -94,21 +110,21 @@ function renderHome() {
       <div>
         <span class="kicker">Handpicked</span>
         <h2 id="featH">Featured <em>pieces</em></h2>
+        <p class="sec-sub">The pieces the studio flags as featured in the live catalogue — start here if you're new.</p>
       </div>
       <a class="more" href="#" onclick="navigate('shop');return false">View all →</a>
     </div>
-    <p class="intro">The pieces the studio flags as featured in the live catalogue — start here if you're new.</p>
     <div class="rail">${featured.map(productCardHTML).join('')}</div>
   </section>
 
-  ${saleProds.length ? `<section class="block wrap" aria-labelledby="saleH">
-    <div class="sale-band">
+  ${saleProds.length ? `<div class="wrap">
+    <section class="sale-band" aria-labelledby="saleH">
       <span class="kicker">Limited time — Pakistan exclusive</span>
       <h2 id="saleH">The sale is live</h2>
-      <p>Up to <b>${maxOff}% off</b> selected pieces — ${saleProds.map(p => esc(p.name)).join(', ')}.</p>
+      <p>Up to <b>${maxOff}% off</b> selected pieces — the ${saleProds.map(p => esc(p.name)).join(', ')}.</p>
       <a class="btn btn-light" href="#" onclick="navigate('shop','sale');return false">Shop the Sale</a>
-    </div>
-  </section>` : ''}
+    </section>
+  </div>` : ''}
 
   <section class="block wrap" aria-labelledby="allH">
     <div class="sec-head">
@@ -123,7 +139,7 @@ function renderHome() {
 
   ${perm ? `<section class="block wrap" aria-labelledby="permH">
     <div class="feature">
-      <div class="media">${productArtHTML(perm, 'A wrist wearing a fine gold permanent bracelet')}</div>
+      <div class="media">${productArtHTML(perm, 'Illustration of a wrist wearing a fine gold permanent bracelet')}</div>
       <div class="txt">
         <span class="kicker">Permanent Jewellery</span>
         <h2 id="permH">Welded on. <em style="color:var(--grape)">Forever yours.</em></h2>
@@ -135,7 +151,7 @@ function renderHome() {
 
   <section class="block wrap" id="story" aria-labelledby="storyH">
     <div class="story">
-      <div class="media">${productArtHTML(all.find(p => p.category_id === 'bracelets') || all[0], 'Hands stringing colourful seed beads at a maker\'s workbench')}</div>
+      <div class="media">${storyArtHTML()}</div>
       <div>
         <span class="kicker">Our Story</span>
         <h2 id="storyH">From beads gifted to friends, to <em style="color:var(--grape)">forever pieces</em></h2>
@@ -201,9 +217,10 @@ function renderHome() {
       <span class="kicker">The Bead Letter</span>
       <h2>New drops, first</h2>
       <p>Join the list to hear about new pieces and studio news first.</p>
-      <div class="newsletter-form">
-        <input type="email" id="nlEmail" placeholder="you@example.com" autocomplete="email">
-        <button class="btn btn-berry" onclick="handleNewsletter()">Join the list</button>
+      <div class="newsletter-form" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <label class="sr-only" for="nlEmail">Email address</label>
+        <input type="email" id="nlEmail" placeholder="you@example.com" autocomplete="email" style="border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:12px 20px;min-height:48px;font:inherit;width:min(340px,100%)">
+        <button class="btn btn-berry" type="button" onclick="handleNewsletter()">Join the list</button>
       </div>
       <p class="fine">No spam. Unsubscribe anytime.</p>
     </div>
@@ -213,106 +230,115 @@ function renderHome() {
 
 async function handleNewsletter() {
   const email = document.getElementById('nlEmail')?.value.trim();
-  if (!email || !email.includes('@')) { toast('Please enter a valid email', 'err'); return; }
+  if (!email || !email.includes('@')) { toast('Please enter a valid email'); return; }
   const ok = await DB.subscribe(email, '');
   if (ok) { toast('Subscribed! Welcome to The Bead Letter'); document.getElementById('nlEmail').value = ''; }
-  else toast('Already subscribed!', 'info');
+  else toast('Already subscribed!');
 }
 
-// ── SHOP ──────────────────────────────────────────────────────
-function renderShop(filterCat = null) {
-  const cats = DB.getCats();
-  const isSale = filterCat === 'sale';
-  const activeCat = isSale ? null : filterCat;
-  let prods = uniqueProds(DB.getProds());
-  if (isSale) prods = prods.filter(p => p.on_sale);
-  else if (activeCat) prods = prods.filter(p => p.category_id === activeCat);
-  const label = activeCat ? catName(activeCat) : isSale ? 'Sale' : 'All Products';
+// ── SHOP (preview shop: chips + search + sort, no sidebar) ───
+const _shopState = { cat: 'all', q: '', sort: 'featured' };
 
+function _shopList() {
+  let list = uniqueProds(DB.getProds());
+  if (_shopState.cat === 'sale') list = list.filter(p => p.on_sale);
+  else if (_shopState.cat !== 'all') list = list.filter(p => p.category_id === _shopState.cat);
+  if (_shopState.q) {
+    const q = _shopState.q.toLowerCase();
+    list = list.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      (p.description || '').toLowerCase().includes(q) ||
+      (p.tags || []).join(' ').toLowerCase().includes(q) ||
+      catName(p.category_id).toLowerCase().includes(q));
+  }
+  if (_shopState.sort === 'price-asc') list.sort((a, b) => salePrice(a) - salePrice(b));
+  else if (_shopState.sort === 'price-desc') list.sort((a, b) => salePrice(b) - salePrice(a));
+  else if (_shopState.sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+  else if (_shopState.sort === 'sale') list.sort((a, b) => (b.on_sale ? b.sale_percent : 0) - (a.on_sale ? a.sale_percent : 0));
+  else list.sort((a, b) => (b.featured - a.featured) || a.name.localeCompare(b.name));
+  return list;
+}
+
+function renderShop(filterCat = null) {
+  _shopState.cat = filterCat || 'all';
+  _shopState.q = '';
+  _shopState.sort = 'featured';
+  const cats = DB.getCats().filter(c => uniqueProds(DB.getProds()).some(p => p.category_id === c.id));
+  let title = 'Shop All', desc = 'Every handmade piece in the studio, in one place.', kicker = 'The Collection', crumb = 'Shop';
+  if (_shopState.cat === 'sale') { title = 'Sale'; desc = 'Every piece currently on sale — up to 30% off, while the live sale runs.'; kicker = 'Limited time'; crumb = 'Sale'; }
+  else if (_shopState.cat !== 'all') {
+    const c = cats.find(x => x.id === _shopState.cat);
+    if (c) { title = c.name; desc = (c.description || c.name) + ' — handmade in Pakistan.'; kicker = 'Category'; crumb = c.name; }
+  }
   DB.track('page_view', { page: 'shop', category: filterCat });
 
   return navHTML('shop') + `
-  <div class="shop-hero">
-    <div class="shop-hero-inner">
-      <div class="breadcrumb"><a onclick="navigate('home')">Home</a><span>/</span>Shop${activeCat ? `<span>/</span>${label}` : ''}${isSale ? '<span>/</span>Sale' : ''}</div>
-      <h1 class="sec-title" style="margin-bottom:8px">${label}</h1>
+  <div class="wrap pad-bottom">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="#" onclick="navigate('home');return false">Home</a> <span aria-hidden="true">/</span> <span id="crumbHere">${esc(crumb)}</span>
+    </nav>
+    <div class="shop-head">
+      <span class="kicker" id="shopKicker">${esc(kicker)}</span>
+      <h1 id="shopTitle" tabindex="-1">${esc(title)}</h1>
+      <p id="shopDesc">${esc(desc)}</p>
     </div>
-  </div>
-  <div class="filters-overlay" id="filtersOverlay" onclick="toggleFilters(false)"></div>
-  <div class="shop-layout">
-    <aside class="sidebar" id="shopSidebar" aria-label="Shop filters">
-      <div class="sidebar-section">
-        <div class="sidebar-title">Categories</div>
-        <div class="filter-opt ${!activeCat && !isSale ? 'active' : ''}" onclick="navigate('shop')">All Products</div>
-        <div class="filter-opt ${isSale ? 'active' : ''}" onclick="navigate('shop','sale')">On Sale</div>
-        ${cats.map(c => `<div class="filter-opt ${activeCat === c.id ? 'active' : ''}" onclick="navigate('shop','${c.id}')">
-          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--grape);margin-right:2px"></span> ${esc(c.name)}
-          <span class="filter-opt-count">${uniqueProds(DB.getProds()).filter(p => p.category_id === c.id).length}</span>
-        </div>`).join('')}
+    <div class="toolbar">
+      <div class="chips" id="chipRow" role="group" aria-label="Filter by category">
+        <button type="button" class="chip" onclick="navigate('shop');return false" aria-pressed="${_shopState.cat === 'all'}">All Pieces</button>
+        ${cats.map(c => `<button type="button" class="chip" onclick="navigate('shop','${c.id}');return false" aria-pressed="${_shopState.cat === c.id}">${esc(c.name)}</button>`).join('')}
+        <button type="button" class="chip" onclick="navigate('shop','sale');return false" aria-pressed="${_shopState.cat === 'sale'}">Sale</button>
       </div>
-      <div class="sidebar-section">
-        <div class="sidebar-title">Filter</div>
-        <label class="filter-opt"><input type="checkbox" id="fInstock" onchange="applyShopFilters()"> In Stock Only</label>
-        <label class="filter-opt"><input type="checkbox" id="fFeatured" onchange="applyShopFilters()"> Featured</label>
+      <div class="spacer"></div>
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <label class="sr-only" for="shopSearch">Search within the shop</label>
+        <input type="search" id="shopSearch" placeholder="Search pieces…" autocomplete="off" oninput="onShopSearch(this.value)" />
       </div>
-      <div class="sidebar-section">
-        <div class="sidebar-title">Sort</div>
-        <select class="sort-sel" id="shopSort" onchange="applyShopFilters()">
-          <option value="default">Default</option>
-          <option value="price-asc">Price: Low → High</option>
-          <option value="price-desc">Price: High → Low</option>
-          <option value="name">Name A–Z</option>
-          <option value="sale">Sale First</option>
-          <option value="new">Newest First</option>
-        </select>
-      </div>
-    </aside>
-    <div class="shop-main">
-      <div class="shop-topbar">
-        <div>
-          <h2 id="shopResultTitle" style="font-family:'Fraunces',serif;font-size:24px;font-weight:500">${label}</h2>
-          <div class="shop-count" id="shopCount">${prods.length} products</div>
-        </div>
-        <button class="btn-outline btn-sm filter-toggle" onclick="toggleFilters(true)" aria-controls="shopSidebar" aria-expanded="false">Filters</button>
-      </div>
-      <div class="grid" id="shopGrid">${prods.map(productCardHTML).join('') || '<div class="empty-grid">No products found.</div>'}</div>
+      <label class="sr-only" for="sortSel">Sort products</label>
+      <select class="sort" id="sortSel" onchange="onShopSort(this.value)">
+        <option value="featured">Sort: Featured</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+        <option value="name">Name: A–Z</option>
+        <option value="sale">On Sale First</option>
+      </select>
+    </div>
+    <p class="count-note" id="countNote" aria-live="polite"></p>
+    <div class="grid" id="shopGrid"></div>
+    <div class="empty" id="shopEmpty" hidden>
+      <b>Nothing matches — yet</b>
+      No pieces fit that search and filter together. Try a different word, or clear the filters to see the whole collection.
+      <div style="margin-top:18px"><button class="btn btn-primary btn-sm" type="button" onclick="clearShopFilters()">Clear search &amp; filters</button></div>
     </div>
   </div>` + footerHTML();
 }
 
-function applyShopFilters() {
-  let prods = uniqueProds(DB.getProds());
-  const cat = _currentData;
-  if (cat === 'sale') prods = prods.filter(p => p.on_sale);
-  else if (cat) prods = prods.filter(p => p.category_id === cat);
-  if (document.getElementById('fInstock')?.checked) prods = prods.filter(p => p.in_stock);
-  if (document.getElementById('fFeatured')?.checked) prods = prods.filter(p => p.featured);
-  const sort = document.getElementById('shopSort')?.value;
-  if (sort === 'price-asc') prods.sort((a, b) => salePrice(a) - salePrice(b));
-  else if (sort === 'price-desc') prods.sort((a, b) => salePrice(b) - salePrice(a));
-  else if (sort === 'name') prods.sort((a, b) => a.name.localeCompare(b.name));
-  else if (sort === 'sale') prods.sort((a, b) => b.on_sale - a.on_sale);
+// Fill the shop grid after render (renderShop returns markup; the grid is
+// populated on the next tick so the page shell exists first).
+function fillShopGrid() {
+  const list = _shopList();
   const grid = document.getElementById('shopGrid');
-  if (grid) grid.innerHTML = prods.map(productCardHTML).join('') || '<div class="empty-grid">No products found.</div>';
-  const count = document.getElementById('shopCount');
-  if (count) count.textContent = prods.length + ' products';
+  const note = document.getElementById('countNote');
+  const empty = document.getElementById('shopEmpty');
+  if (!grid) return;
+  grid.innerHTML = list.map(productCardHTML).join('');
+  grid.style.display = list.length ? '' : 'none';
+  if (empty) empty.hidden = list.length > 0;
+  if (note) note.textContent = list.length === 1 ? 'Showing 1 piece' : 'Showing ' + list.length + ' pieces';
+}
+function onShopSearch(v) { _shopState.q = String(v || '').trim(); fillShopGrid(); }
+function onShopSort(v) { _shopState.sort = v; fillShopGrid(); }
+function clearShopFilters() {
+  _shopState.q = ''; _shopState.sort = 'featured';
+  const s = document.getElementById('shopSearch'); if (s) s.value = '';
+  const sel = document.getElementById('sortSel'); if (sel) sel.value = 'featured';
+  fillShopGrid();
 }
 
-// Mobile filter drawer (<=1024px the sidebar is a slide-in drawer, not hidden)
-function toggleFilters(open) {
-  const sb = document.getElementById('shopSidebar');
-  const ov = document.getElementById('filtersOverlay');
-  const btn = document.querySelector('.filter-toggle');
-  const show = open === undefined ? !(sb && sb.classList.contains('filters-open')) : open;
-  sb?.classList.toggle('filters-open', show);
-  ov?.classList.toggle('show', show);
-  btn?.setAttribute('aria-expanded', show ? 'true' : 'false');
-}
-
-// ── PRODUCT DETAIL ────────────────────────────────────────────
+// ── PRODUCT DETAIL (preview PDP) ──────────────────────────────
 async function renderProductPage(id) {
   const p = DB.getProd(id);
-  if (!p) return navHTML() + `<div style="padding:80px;text-align:center"><h2 style="font-family:'Fraunces',serif">Product not found</h2><button class="btn-fill" onclick="navigate('shop')" style="margin-top:20px;border-radius:50px;padding:12px 28px">Back to Shop</button></div>` + footerHTML();
+  if (!p) return navHTML() + `<div style="padding:80px;text-align:center"><h2 style="font-family:'Fraunces',serif">Product not found</h2><button class="btn btn-primary" onclick="navigate('shop');return false" style="margin-top:20px">Back to Shop</button></div>` + footerHTML();
 
   DB.track('product_view', { product_id: id });
   const sp = salePrice(p);
@@ -326,30 +352,22 @@ async function renderProductPage(id) {
     _seenNames.add(r.name);
     related.push(r);
   }
+  for (const r of DB.getProds()) {
+    if (related.length >= 4) break;
+    if (r.id === p.id || _seenNames.has(r.name)) continue;
+    _seenNames.add(r.name);
+    related.push(r);
+  }
   const reviews = await DB.getReviews(id);
   const avgRating = reviews.length ? Math.round(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) : 0;
 
-  // Gallery
-  const allImages = [p.image_url, ...(p.images || [])].filter(Boolean);
-  const galleryHTML = allImages.length
-    ? `<div class="pdp-main-img" id="mainImg" style="background:${p.color};overflow:hidden">
-        <img src="${allImages[0]}" id="mainImgEl" alt="${esc(p.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:24px" onerror="artFallback(this,'${p.id}')">
-       </div>
-       <div class="pdp-thumb-row">
-         ${allImages.map((img, i) => `<div class="pdp-thumb ${i === 0 ? 'active' : ''}" onclick="switchImg('${img}',this)">
-           <img src="${img}" style="width:100%;height:100%;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">
-         </div>`).join('')}
-       </div>`
-    : `<div class="pdp-main-img" style="background:${p.color};overflow:hidden">${beadArtSVG(p)}</div>`;
-
-  // Variants
   const variantsHTML = p.has_variants && p.variants?.length
     ? p.variants.map(v => `
       <div style="margin-bottom:16px">
-        <label style="font-size:12px;font-weight:600;color:var(--dk);display:block;margin-bottom:8px">${esc(v.name)}</label>
+        <label style="font-size:12px;font-weight:600;color:var(--ink);display:block;margin-bottom:8px">${esc(v.name)}</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap" id="variant-${v.name.replace(/\s/g,'')}">
-          ${v.options.map(opt => `<button class="variant-btn" onclick="selectVariant('${esc(v.name)}','${opt}',this)" 
-            style="padding:8px 16px;border:1.5px solid rgba(196,168,216,.4);border-radius:8px;font-size:13px;background:#fff;cursor:pointer;transition:all .15s">
+          ${v.options.map(opt => `<button class="variant-btn" onclick="selectVariant('${esc(v.name)}','${opt}',this)"
+            style="padding:8px 16px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:var(--surface);cursor:pointer;transition:all .15s">
             ${opt}
           </button>`).join('')}
         </div>
@@ -357,99 +375,111 @@ async function renderProductPage(id) {
     : '';
 
   const priceHTML = p.on_sale
-    ? `<span class="pdp-sale">${formatPKR(sp)}</span><span class="pdp-orig">${formatPKR(p.price)}</span><span class="pdp-pct">-${p.sale_percent}%</span>`
-    : `<span class="pdp-price">${formatPKR(p.price)}</span>`;
+    ? `<span class="now">${formatPKR(sp)}</span><span class="was">${formatPKR(p.price)}</span><span class="save">Save ${p.sale_percent}%</span>`
+    : `<span class="now">${formatPKR(p.price)}</span>`;
 
   return navHTML('shop') + `
-  <div class="container" style="padding-top:24px">
-    <div class="breadcrumb">
-      <a onclick="navigate('home')">Home</a><span>/</span>
-      <a onclick="navigate('shop')">Shop</a><span>/</span>
-      <a onclick="navigate('shop','${p.category_id}')">${catName(p.category_id)}</a><span>/</span>
-      ${esc(p.name)}
-    </div>
-  </div>
-  <div class="pdp-wrap" itemscope itemtype="https://schema.org/Product">
-    <div class="pdp-gallery">${galleryHTML}</div>
-    <div class="pdp-info">
-      <div class="pdp-cat">${catName(p.category_id)}</div>
-      <h1 class="pdp-name" itemprop="name">${esc(p.name)}</h1>
-      ${reviews.length ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <div>${starsHTML(avgRating)}</div>
-        <span style="font-size:13px;color:var(--lt)">${reviews.length} review${reviews.length !== 1 ? 's' : ''}</span>
-      </div>` : ''}
-      <div class="pdp-prices" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
-        ${priceHTML}
-        <meta itemprop="price" content="${sp}">
-        <meta itemprop="priceCurrency" content="PKR">
-        <meta itemprop="availability" content="${p.in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock'}">
+  <div class="wrap pad-bottom">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="#" onclick="navigate('home');return false">Home</a> <span aria-hidden="true">/</span>
+      <a href="#" onclick="navigate('shop');return false">Shop</a> <span aria-hidden="true">/</span>
+      <a href="#" onclick="navigate('shop','${p.category_id}');return false">${esc(catName(p.category_id))}</a> <span aria-hidden="true">/</span>
+      <span>${esc(p.name)}</span>
+    </nav>
+    <div class="pdp">
+      <div>
+        <div class="media">${productArtHTML(p)}</div>
+        <p style="font-size:13px;color:var(--ink-soft);margin:10px 2px 0">Watercolour illustration of this piece, drawn from its catalogue description — the live store has no product photography yet.</p>
       </div>
-      ${p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 && p.in_stock ? `<div style="font-size:12px;color:var(--sale);font-weight:600;margin-bottom:12px">Only ${p.stock_qty} left in stock!</div>` : ''}
-      ${!p.in_stock ? '<div class="badge-oos" style="display:inline-block;margin-bottom:16px;padding:6px 14px;border-radius:8px">Currently Out of Stock</div>' : ''}
-      <p class="pdp-desc" itemprop="description">${esc(p.description || '')}</p>
-      ${variantsHTML}
-      <input type="hidden" id="selectedVariant" value="">
-      <button class="pdp-add ${!p.in_stock ? 'oos' : ''}" id="addToCartBtn"
-        onclick="${p.in_stock ? `addToCartWithVariant('${p.id}')` : ''}" ${!p.in_stock ? 'disabled' : ''}>
-        ${p.in_stock ? '+ Add to Cart' : 'Out of Stock'}
-      </button>
-      <div class="pdp-tags">${(p.tags || []).map(t => `<span class="pdp-tag">#${t}</span>`).join('')}</div>
-      <div class="pdp-info-strip">
-        <div class="pdp-info-item"><div class="pdp-info-icon" aria-hidden="true">—</div><div class="pdp-info-label">Free Delivery</div><div class="pdp-info-sub">Orders above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</div></div>
-        <div class="pdp-info-item"><div class="pdp-info-icon" aria-hidden="true">—</div><div class="pdp-info-label">Cash on Delivery</div><div class="pdp-info-sub">Pay when it arrives</div></div>
-        <div class="pdp-info-item"><div class="pdp-info-icon" aria-hidden="true">—</div><div class="pdp-info-label">Handcrafted</div><div class="pdp-info-sub">Made in Pakistan</div></div>
-      </div>
-    </div>
-  </div>
-
-  ${reviews.length ? `<div class="container" style="padding-bottom:40px">
-    <h2 style="font-family:'Fraunces',serif;font-size:28px;margin-bottom:24px">Customer Reviews</h2>
-    <div style="display:flex;flex-direction:column;gap:16px">
-      ${reviews.slice(0, 5).map(r => `
-        <div style="background:#fff;border-radius:14px;padding:20px;border:1px solid rgba(196,168,216,.15)">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <strong style="font-size:14px">${esc(r.customer_name)}</strong>
-            <div>${starsHTML(r.rating)}</div>
+      <div>
+        <span class="kicker">${esc(catName(p.category_id))}</span>
+        <h1 tabindex="-1" id="pdpTitle">${esc(p.name)}</h1>
+        ${reviews.length ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+          <div>${starsHTML(avgRating)}</div>
+          <span style="font-size:13px;color:var(--ink-soft)">${reviews.length} review${reviews.length !== 1 ? 's' : ''}</span>
+        </div>` : ''}
+        <div class="price-row">${priceHTML}</div>
+        <p class="desc">${esc(p.description || '')}</p>
+        <div class="tagrow">${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+        ${variantsHTML}
+        <input type="hidden" id="selectedVariant" value="">
+        <div class="buyrow">
+          <div class="qty" role="group" aria-label="Quantity">
+            <button type="button" id="qMinus" aria-label="Decrease quantity">−</button>
+            <output id="qOut" aria-live="polite">1</output>
+            <button type="button" id="qPlus" aria-label="Increase quantity">+</button>
           </div>
-          <p style="font-size:13px;color:var(--mid)">${esc(r.comment || '')}</p>
-        </div>`).join('')}
-    </div>
-  </div>` : ''}
-
-  <div class="container" style="padding-bottom:20px">
-    <div style="background:#fff;border-radius:16px;padding:24px;border:1px solid rgba(196,168,216,.15);max-width:480px">
-      <h3 style="font-family:'Fraunces',serif;font-size:20px;margin-bottom:16px">Write a Review</h3>
-      <div style="margin-bottom:12px">
-        <label style="font-size:12px;font-weight:600;display:block;margin-bottom:6px">Your Name</label>
-        <input class="form-input" id="revName" placeholder="Name">
-      </div>
-      <div style="margin-bottom:12px">
-        <label style="font-size:12px;font-weight:600;display:block;margin-bottom:6px">Rating</label>
-        <div id="starPicker" style="display:flex;gap:4px;font-size:24px;cursor:pointer">
-          ${[1,2,3,4,5].map(n => `<span onclick="setReviewRating(${n})" id="star${n}" style="color:#ddd;transition:color .1s">★</span>`).join('')}
+          <button class="btn btn-berry" type="button" id="pdpAdd" style="flex:1;min-width:200px" ${!p.in_stock ? 'disabled' : ''}>${p.in_stock ? 'Add to Bag — ' : 'Out of Stock'}<span id="pdpAddPrice">${p.in_stock ? formatPKR(sp) : ''}</span></button>
         </div>
-        <input type="hidden" id="revRating" value="0">
+        <div class="pdp-points">
+          <div class="pt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h11v9H3zM14 11h4l3 3v3h-7z"/><circle cx="7" cy="19" r="1.8"/><circle cx="17" cy="19" r="1.8"/></svg><span><b>${formatPKR(CONFIG.DELIVERY_FEE)} delivery, free above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</b><span>Shipped across Pakistan from the studio.</span></span></div>
+          <div class="pt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg><span><b>Cash on Delivery, EasyPaisa &amp; JazzCash</b><span>Pay at your door, or by mobile wallet.</span></span></div>
+          <div class="pt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z"/></svg><span><b>Handcrafted in Pakistan</b><span>Made by hand in small batches — yours is confirmed on WhatsApp after ordering.</span></span></div>
+        </div>
       </div>
-      <div style="margin-bottom:16px">
-        <label style="font-size:12px;font-weight:600;display:block;margin-bottom:6px">Comment (optional)</label>
-        <textarea class="form-input" id="revComment" rows="3" placeholder="Share your experience…"></textarea>
-      </div>
-      <button class="btn-fill" onclick="submitProductReview('${p.id}')" style="border-radius:50px;padding:12px 28px;font-size:13px">Submit Review</button>
     </div>
-  </div>
 
-  ${related.length ? `<div class="related-section"><div class="container">
-    <div class="sec-hdr"><div><div class="sec-eyebrow">More from ${catName(p.category_id)}</div><h2 class="sec-title">You May Also <em>Like</em></h2></div></div>
-    <div class="grid">${related.map(productCardHTML).join('')}</div>
-  </div></div>` : ''}
-  ` + footerHTML();
+    ${reviews.length ? `<section class="block" aria-labelledby="revH" style="padding-top:44px">
+      <div class="sec-head"><div><span class="kicker">Reviews</span><h2 id="revH" style="font-size:32px">Customer Reviews</h2></div></div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        ${reviews.slice(0, 5).map(r => `
+          <div style="background:var(--surface);border-radius:14px;padding:20px;border:1px solid var(--line)">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+              <strong style="font-size:14px">${esc(r.customer_name)}</strong>
+              <div>${starsHTML(r.rating)}</div>
+            </div>
+            <p style="font-size:13px;color:var(--ink-soft)">${esc(r.comment || '')}</p>
+          </div>`).join('')}
+      </div>
+    </section>` : ''}
+
+    <section class="block" style="padding-top:32px">
+      <div class="form-card" style="max-width:480px">
+        <h2>Write a Review</h2>
+        <div style="margin-bottom:12px">
+          <label class="fl" for="revName">Your Name</label>
+          <input class="fin" id="revName" placeholder="Name">
+        </div>
+        <div style="margin-bottom:12px">
+          <label class="fl">Rating</label>
+          <div id="starPicker" style="display:flex;gap:4px;font-size:24px;cursor:pointer">
+            ${[1,2,3,4,5].map(n => `<span onclick="setReviewRating(${n})" id="star${n}" style="color:#ddd;transition:color .1s">★</span>`).join('')}
+          </div>
+          <input type="hidden" id="revRating" value="0">
+        </div>
+        <div style="margin-bottom:16px">
+          <label class="fl" for="revComment">Comment (optional)</label>
+          <textarea class="fin" id="revComment" rows="3" placeholder="Share your experience…"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="submitProductReview('${p.id}')" style="border-radius:999px;padding:12px 28px;font-size:13px">Submit Review</button>
+      </div>
+    </section>
+
+    ${related.length ? `<section class="block" aria-labelledby="relH" style="padding-top:44px">
+      <div class="sec-head">
+        <div>
+          <span class="kicker">Keep looking</span>
+          <h2 id="relH" style="font-size:32px">You may also <em>love</em></h2>
+        </div>
+      </div>
+      <div class="grid">${related.map(productCardHTML).join('')}</div>
+    </section>` : ''}
+  </div>` + footerHTML();
 }
 
-function switchImg(src, el) {
-  const mainEl = document.getElementById('mainImgEl');
-  if (mainEl) mainEl.src = src;
-  document.querySelectorAll('.pdp-thumb').forEach(t => t.classList.remove('active'));
-  el.classList.add('active');
+// PDP quantity stepper + add-to-bag wiring (bound after render).
+let _pdpQty = 1, _pdpId = null, _pdpPrice = 0;
+function bindPDP(id) {
+  const p = DB.getProd(id);
+  if (!p) return;
+  _pdpId = id; _pdpQty = 1; _pdpPrice = salePrice(p);
+  const sync = () => {
+    const o = document.getElementById('qOut'); if (o) o.textContent = _pdpQty;
+    const pr = document.getElementById('pdpAddPrice'); if (pr) pr.textContent = formatPKR(_pdpPrice * _pdpQty);
+  };
+  document.getElementById('qMinus')?.addEventListener('click', () => { if (_pdpQty > 1) { _pdpQty--; sync(); } });
+  document.getElementById('qPlus')?.addEventListener('click', () => { if (_pdpQty < 99) { _pdpQty++; sync(); } });
+  document.getElementById('pdpAdd')?.addEventListener('click', () => { addToCart(_pdpId, _pdpQty); });
 }
 
 let _selectedVariants = {};
@@ -457,9 +487,9 @@ function selectVariant(name, value, btn) {
   _selectedVariants[name] = value;
   const container = document.getElementById('variant-' + name.replace(/\s/g, ''));
   if (container) container.querySelectorAll('.variant-btn').forEach(b => {
-    b.style.borderColor = b.textContent.trim() === value ? 'var(--p1)' : 'rgba(196,168,216,.4)';
-    b.style.background  = b.textContent.trim() === value ? 'var(--p6)' : '#fff';
-    b.style.color       = b.textContent.trim() === value ? 'var(--p1)' : 'inherit';
+    b.style.borderColor = b.textContent.trim() === value ? 'var(--plum)' : 'var(--line)';
+    b.style.background  = b.textContent.trim() === value ? 'var(--mist)' : 'var(--surface)';
+    b.style.color       = b.textContent.trim() === value ? 'var(--plum)' : 'inherit';
   });
   document.getElementById('selectedVariant').value = Object.entries(_selectedVariants).map(([k, v]) => `${k}: ${v}`).join(', ');
 }
@@ -470,7 +500,7 @@ function addToCartWithVariant(id) {
   if (p.has_variants && p.variants?.length) {
     const required = p.variants.map(v => v.name);
     const missing = required.filter(n => !_selectedVariants[n]);
-    if (missing.length) { toast('Please select: ' + missing.join(', '), 'err'); return; }
+    if (missing.length) { toast('Please select: ' + missing.join(', ')); return; }
   }
   const variant = document.getElementById('selectedVariant')?.value || null;
   addToCart(id, variant);
@@ -488,220 +518,142 @@ async function submitProductReview(productId) {
   const name   = document.getElementById('revName')?.value.trim();
   const rating = parseInt(document.getElementById('revRating')?.value || '0');
   const comment = document.getElementById('revComment')?.value.trim();
-  if (!name)   { toast('Please enter your name', 'err'); return; }
-  if (!rating) { toast('Please select a rating', 'err'); return; }
+  if (!name)   { toast('Please enter your name'); return; }
+  if (!rating) { toast('Please select a rating'); return; }
   const ok = await DB.submitReview(productId, name, rating, comment);
   if (ok) toast('Review submitted! It will appear after approval');
-  else    toast('Could not submit review. Please try again.', 'err');
+  else    toast('Could not submit review. Please try again.');
 }
 
-// ── CHECKOUT ──────────────────────────────────────────────────
+// ── CHECKOUT (preview layout, live Supabase order flow) ───────
 function renderCheckout() {
   const items = Cart.get();
   if (!items.length) return navHTML() + `<div style="padding:100px;text-align:center">
-    <h2 style="font-family:'Fraunces',serif;font-size:32px;margin-bottom:12px">Your cart is empty</h2>
-    <button class="btn-fill" onclick="navigate('shop')" style="border-radius:50px;padding:14px 32px;font-size:13px">Browse Shop</button>
+    <h2 style="font-family:'Fraunces',serif;font-size:32px;margin-bottom:12px">Your bag is empty</h2>
+    <a class="btn btn-primary" href="#" onclick="navigate('shop');return false">Browse Shop</a>
   </div>` + footerHTML();
 
-  const sub = Cart.total();
-  const del = sub >= CONFIG.FREE_DELIVERY_THRESHOLD ? 0 : CONFIG.DELIVERY_FEE;
+  const t = cartTotals();
+  const lines = items.map(item => {
+    const p = DB.getProd(item.id);
+    if (!p) return '';
+    return '<div class="summary-line"><span>' + esc(p.name) + ' <span class="q">× ' + item.qty + '</span></span><span>' + formatPKR(Cart.salePrice(p) * item.qty) + '</span></div>';
+  }).join('');
 
   return navHTML() + `
-  <div class="container" style="padding-top:24px">
-    <div class="breadcrumb"><a onclick="navigate('home')">Home</a><span>/</span>Checkout</div>
-  </div>
-  <div class="checkout-wrap">
-    <div>
-      <div class="checkout-form">
-        <h3>Delivery Details</h3>
-        <div class="form-row">
-          <div class="form-field">
-            <label class="form-label">First Name <span style="color:var(--sale)">*</span></label>
-            <input class="form-input" id="coFN" placeholder="Sami">
+  <div class="wrap pad-bottom">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="#" onclick="navigate('home');return false">Home</a> <span aria-hidden="true">/</span> <span>Checkout</span>
+    </nav>
+    <div class="shop-head">
+      <span class="kicker">Almost yours</span>
+      <h1 tabindex="-1">Checkout</h1>
+      <p>Delivery details, payment choice, then confirm on WhatsApp — the way the store has always worked.</p>
+    </div>
+    <form id="coForm" novalidate onsubmit="placeOrder(event);return false">
+    <div class="checkout">
+      <div style="display:grid;gap:18px">
+        <div class="form-card"><h2>Delivery details</h2><div class="fgrid">
+          <div><label class="fl" for="coFN">First Name *</label><input class="fin" id="coFN" autocomplete="given-name" placeholder="Sami" required /></div>
+          <div><label class="fl" for="coLN">Last Name</label><input class="fin" id="coLN" autocomplete="family-name" placeholder="Khan" /></div>
+          <div class="full"><label class="fl" for="coEmail">Email *</label><input class="fin" id="coEmail" type="email" autocomplete="email" placeholder="your@email.com" required /></div>
+          <div class="full"><label class="fl" for="coPhone">Phone (WhatsApp) *</label><input class="fin" id="coPhone" autocomplete="tel" inputmode="tel" placeholder="03xx xxxxxxx" required /></div>
+          <div class="full"><label class="fl" for="coAddr">Street address *</label><textarea class="fin" id="coAddr" autocomplete="street-address" placeholder="House 12, Street 4, Block A" required></textarea></div>
+          <div><label class="fl" for="coCity">City *</label><input class="fin" id="coCity" autocomplete="address-level2" placeholder="Islamabad" required /></div>
+          <div><label class="fl" for="coProv">Province *</label><select class="fin" id="coProv"><option value="">Select…</option><option>Punjab</option><option>Sindh</option><option>Khyber Pakhtunkhwa</option><option>Balochistan</option><option>Islamabad (Federal)</option><option>Azad Kashmir</option><option>Gilgit-Baltistan</option></select></div>
+          <div class="full"><label class="fl" for="coNotes">Order note (optional)</label><input class="fin" id="coNotes" placeholder="Anything the studio should know?" /></div>
+        </div><p id="coErr" class="promo-msg err" aria-live="polite"></p></div>
+
+        <div class="form-card"><h2>Discount code</h2>
+          <div style="display:flex;gap:10px">
+            <input class="fin" id="discountInput" placeholder="Enter code e.g. WELCOME10" style="flex:1;text-transform:uppercase" />
+            <button class="btn btn-ghost btn-sm" type="button" onclick="applyDiscount()" style="min-height:48px">Apply</button>
           </div>
-          <div class="form-field">
-            <label class="form-label">Last Name</label>
-            <input class="form-input" id="coLN" placeholder="Khan">
-          </div>
+          <div id="discountMsg" class="promo-msg" aria-live="polite"></div>
         </div>
-        <div class="form-field">
-          <label class="form-label">Email Address <span style="color:var(--sale)">*</span></label>
-          <input class="form-input" id="coEmail" type="email" placeholder="your@email.com" required>
-          <div style="font-size:11px;color:var(--lt);margin-top:4px">✉️ Order confirmation sent here</div>
+
+        <div class="form-card"><h2>Payment method</h2><div class="pay-opts" role="radiogroup" aria-label="Payment method">
+          <label class="pay-opt"><input type="radio" name="payment" value="cod" checked onchange="selectPayOpt('cod')" /><span><b>Cash on Delivery</b><span>Pay the courier when your pieces arrive.</span></span></label>
+          <label class="pay-opt"><input type="radio" name="payment" value="easypaisa" onchange="selectPayOpt('easypaisa')" /><span><b>EasyPaisa</b><span>Mobile wallet — details confirmed with you on WhatsApp.</span></span></label>
+          <label class="pay-opt"><input type="radio" name="payment" value="jazzcash" onchange="selectPayOpt('jazzcash')" /><span><b>JazzCash</b><span>Mobile wallet — details confirmed with you on WhatsApp.</span></span></label>
         </div>
-        <div class="form-field">
-          <label class="form-label">Phone Number <span style="color:var(--sale)">*</span></label>
-          <input class="form-input" id="coPhone" placeholder="+92 300 0000000">
-        </div>
-        <div class="form-field">
-          <label class="form-label">Street Address <span style="color:var(--sale)">*</span></label>
-          <input class="form-input" id="coAddr" placeholder="House 12, Street 4, Block A">
-        </div>
-        <div class="form-row">
-          <div class="form-field">
-            <label class="form-label">City <span style="color:var(--sale)">*</span></label>
-            <input class="form-input" id="coCity" placeholder="Islamabad">
-          </div>
-          <div class="form-field">
-            <label class="form-label">Province</label>
-            <select class="form-input" id="coProv">
-              <option value="">Select…</option>
-              <option>Punjab</option><option>Sindh</option><option>KPK</option>
-              <option>Balochistan</option><option>Islamabad (Federal)</option>
-              <option>AJK</option><option>Gilgit-Baltistan</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-field">
-          <label class="form-label">Order Notes</label>
-          <textarea class="form-input" id="coNotes" placeholder="Special instructions or customisation requests…"></textarea>
+        <div class="manual-note" id="manualNote">After placing your order, send payment to <strong>+92 320 5586296</strong> and WhatsApp us your screenshot to confirm.</div>
         </div>
       </div>
 
-      <div class="checkout-form" style="margin-top:20px">
-        <h3>Discount Code</h3>
-        <div style="display:flex;gap:10px">
-          <input class="form-input" id="discountInput" placeholder="Enter code e.g. WELCOME10" style="flex:1;text-transform:uppercase">
-          <button class="btn-fill btn-sm" onclick="applyDiscount()" style="border-radius:50px;white-space:nowrap;padding:12px 20px">Apply</button>
+      <div class="summary-card"><h2>Order summary</h2>${lines}
+        <div class="totals" style="margin-top:14px">
+          <div class="r"><span>Subtotal</span><span>${formatPKR(t.sub)}</span></div>
+          <div class="r" id="discountRow" style="display:${t.discount ? 'flex' : 'none'};color:var(--mint)"><span>Discount</span><span id="discountRowAmt">${t.discount ? '− ' + formatPKR(t.discount) : ''}</span></div>
+          <div class="r"><span>Delivery</span><span id="deliveryDisplay">${t.delivery === 0 ? '<span class="free">FREE</span>' : formatPKR(t.delivery)}</span></div>
+          <div class="r grand"><span>Total</span><span id="totalDisplay">${formatPKR(t.total)}</span></div>
         </div>
-        <div id="discountMsg" style="font-size:13px;margin-top:8px;display:none"></div>
-      </div>
-
-      <div class="checkout-form" style="margin-top:20px">
-        <h3>Payment Method</h3>
-        <div class="pay-opts">
-          <label class="pay-opt sel" id="payOpt-cod">
-            <input type="radio" name="payment" value="cod" checked onchange="selectPayOpt('cod')">
-            <div><div class="pay-opt-name">💵 Cash on Delivery</div><div class="pay-opt-desc">Pay when your order arrives</div></div>
-            <span class="pay-opt-chip chip-avail">Available</span>
-          </label>
-          <label class="pay-opt" id="payOpt-easypaisa">
-            <input type="radio" name="payment" value="easypaisa" onchange="selectPayOpt('easypaisa')">
-            <div><div class="pay-opt-name">EasyPaisa</div><div class="pay-opt-desc">Send to our account & share screenshot</div></div>
-            <span class="pay-opt-chip" style="background:var(--p5);color:var(--p1)">Manual</span>
-          </label>
-          <label class="pay-opt" id="payOpt-jazzcash">
-            <input type="radio" name="payment" value="jazzcash" onchange="selectPayOpt('jazzcash')">
-            <div><div class="pay-opt-name">JazzCash</div><div class="pay-opt-desc">Send to our account & share screenshot</div></div>
-            <span class="pay-opt-chip" style="background:var(--p5);color:var(--p1)">Manual</span>
-          </label>
-        </div>
-        <div class="manual-note" id="manualNote">
-          📲 After placing your order, send payment to <strong>+92 320 5586296</strong> and WhatsApp us your screenshot to confirm.
-        </div>
+        <button class="btn btn-berry" type="submit" id="placeOrderBtn" style="width:100%;margin-top:18px">Place Order</button>
+        <p style="font-size:13.5px;color:var(--ink-soft);margin:12px 0 0">Order confirmation via email &amp; WhatsApp — nothing is charged here.</p>
       </div>
     </div>
-
-    <div class="checkout-sidebar">
-      <div class="order-card">
-        <h3>Order Summary</h3>
-        <div class="order-items">
-          ${items.map(item => {
-            const p = DB.getProd(item.id);
-            if (!p) return '';
-            const sp = Cart.salePrice(p);
-            const img = p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;border-radius:10px" onerror="artFallback(this,'${p.id}')">` : beadArtSVG(p);
-            return `<div class="oi-row">
-              <div class="oi-thumb" style="background:${p.color}">${img}</div>
-              <div class="oi-name">${esc(p.name)}${item.variant ? `<div class="oi-qty">${esc(item.variant)}</div>` : ''}
-                <div class="oi-qty">× ${item.qty}</div>
-              </div>
-              <div class="oi-price">${formatPKR(sp * item.qty)}</div>
-            </div>`;
-          }).join('')}
-        </div>
-        <hr class="order-divider">
-        <div class="summary-row"><span>Subtotal</span><span>${formatPKR(sub)}</span></div>
-        <div class="summary-row" id="discountRow" style="display:none;color:var(--green)"><span>Discount</span><span id="discountRowAmt"></span></div>
-        <div class="summary-row"><span>Delivery</span><span id="deliveryDisplay">${del === 0 ? '<span style="color:var(--green);font-weight:600">FREE</span>' : formatPKR(del)}</span></div>
-        <div class="summary-grand"><span>Total</span><span id="totalDisplay">${formatPKR(sub + del)}</span></div>
-        ${del === 0 ? '<p class="free-del">Free delivery applied ✓</p>' : ''}
-        <button class="place-btn" id="placeOrderBtn" onclick="placeOrder()">Place Order ✦</button>
-        <p class="secure-note">🔒 Secure · Order confirmation via email & WhatsApp</p>
-      </div>
-    </div>
+    </form>
   </div>` + footerHTML();
 }
-
-// Discount state
-let _discountData = null;
 
 async function applyDiscount() {
   const code = document.getElementById('discountInput')?.value.trim();
   const msgEl = document.getElementById('discountMsg');
-  if (!code) { toast('Please enter a discount code', 'err'); return; }
-  const sub = Cart.total();
-  const result = await DB.validateDiscount(code, sub);
+  if (!code) { toast('Please enter a discount code'); return; }
+  const result = await applyPromoCode(code);
   if (msgEl) {
-    msgEl.style.display = 'block';
-    msgEl.style.color = result.valid ? 'var(--green)' : 'var(--sale)';
-    msgEl.textContent = result.msg;
+    msgEl.textContent = _promoMsg;
+    msgEl.className = 'promo-msg ' + (_promoOk ? 'ok' : 'err');
   }
-  if (result.valid) {
-    _discountData = { code, amount: result.discount, type: result.type };
-    updateOrderTotal();
-    toast(result.msg + ' 🎉');
-  } else {
-    _discountData = null;
-    updateOrderTotal();
-  }
+  updateOrderTotal();
+  if (result.valid) toast(_promoMsg);
 }
 
 function updateOrderTotal() {
-  const sub = Cart.total();
-  let del = sub >= CONFIG.FREE_DELIVERY_THRESHOLD ? 0 : CONFIG.DELIVERY_FEE;
-  let discountAmt = 0;
-  if (_discountData) {
-    discountAmt = _discountData.amount;
-    if (_discountData.type === 'free_delivery') del = 0;
-  }
-  const total = Math.max(0, sub - discountAmt + del);
+  const t = cartTotals();
   const discountRow = document.getElementById('discountRow');
   const discountRowAmt = document.getElementById('discountRowAmt');
   const deliveryEl = document.getElementById('deliveryDisplay');
   const totalEl = document.getElementById('totalDisplay');
-  if (discountRow) discountRow.style.display = _discountData ? 'flex' : 'none';
-  if (discountRowAmt) discountRowAmt.textContent = '-' + formatPKR(discountAmt);
-  if (deliveryEl) deliveryEl.innerHTML = del === 0 ? '<span style="color:var(--green);font-weight:600">FREE</span>' : formatPKR(del);
-  if (totalEl) totalEl.textContent = formatPKR(total);
+  if (discountRow) discountRow.style.display = t.discount ? 'flex' : 'none';
+  if (discountRowAmt) discountRowAmt.textContent = t.discount ? '− ' + formatPKR(t.discount) : '';
+  if (deliveryEl) deliveryEl.innerHTML = t.delivery === 0 ? '<span class="free">FREE</span>' : formatPKR(t.delivery);
+  if (totalEl) totalEl.textContent = formatPKR(t.total);
 }
 
 function selectPayOpt(val) {
-  document.querySelectorAll('.pay-opt').forEach(el => el.classList.remove('sel'));
-  document.getElementById('payOpt-' + val)?.classList.add('sel');
   const note = document.getElementById('manualNote');
   if (note) note.className = 'manual-note' + (val !== 'cod' ? ' show' : '');
 }
 
-async function placeOrder() {
+async function placeOrder(e) {
+  if (e) e.preventDefault();
   const fn    = document.getElementById('coFN')?.value.trim();
   const email = document.getElementById('coEmail')?.value.trim();
   const phone = document.getElementById('coPhone')?.value.trim();
   const addr  = document.getElementById('coAddr')?.value.trim();
   const city  = document.getElementById('coCity')?.value.trim();
-  if (!fn)    { toast('Please enter your first name', 'err'); return; }
-  if (!email || !email.includes('@')) { toast('A valid email is required', 'err'); return; }
-  if (!phone) { toast('Phone number is required', 'err'); return; }
-  if (!addr)  { toast('Delivery address is required', 'err'); return; }
-  if (!city)  { toast('City is required', 'err'); return; }
-  if (!Cart.get().length) { toast('Your cart is empty', 'err'); return; }
+  const err = document.getElementById('coErr');
+  const fail = msg => { if (err) err.textContent = msg; else toast(msg); };
+  if (!fn)    { fail('Please enter your first name so the studio can deliver your order.'); return; }
+  if (!email || !email.includes('@')) { fail('That email doesn\'t look quite right — the store needs a valid email for your order confirmation.'); return; }
+  if (!phone) { fail('Phone number is required.'); return; }
+  if (!addr)  { fail('Delivery address is required.'); return; }
+  if (!city)  { fail('City is required.'); return; }
+  if (!Cart.get().length) { toast('Your cart is empty'); return; }
 
   const btn = document.getElementById('placeOrderBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Placing order…'; }
 
-  const sub = Cart.total();
-  let del = sub >= CONFIG.FREE_DELIVERY_THRESHOLD ? 0 : CONFIG.DELIVERY_FEE;
-  let discountAmt = 0;
-  if (_discountData) { discountAmt = _discountData.amount; if (_discountData.type === 'free_delivery') del = 0; }
-  const total = Math.max(0, sub - discountAmt + del);
+  const t = cartTotals();
   const payment = document.querySelector('input[name=payment]:checked')?.value || 'cod';
+  const paymentLabel = { cod: 'Cash on Delivery', easypaisa: 'EasyPaisa', jazzcash: 'JazzCash' }[payment] || payment;
 
   const cartItems = Cart.get().map(i => {
     const p = DB.getProd(i.id);
     return { id: i.id, name: p?.name || '', price: p ? Cart.salePrice(p) : 0, qty: i.qty, variant: i.variant || null };
   });
 
-  // Save abandoned cart data first (in case they abandon)
   await DB.saveAbandonedCart(email, phone, cartItems);
 
   const fullName = fn + ' ' + (document.getElementById('coLN')?.value || '').trim();
@@ -712,22 +664,22 @@ async function placeOrder() {
       email, phone, address: addr, city,
       province: document.getElementById('coProv')?.value || '',
       notes: document.getElementById('coNotes')?.value || '',
-      payment, subtotal: sub, delivery: del, total,
+      payment: paymentLabel, subtotal: t.sub, delivery: t.delivery, total: t.total,
       discountCode: _discountData?.code || null,
-      discountAmount: discountAmt,
+      discountAmount: t.discount,
       items: cartItems
     });
   } catch (e) {
     // The order was NOT saved. Keep the cart intact so nothing is lost, and
     // give the customer a working way to complete the purchase.
-    if (btn) { btn.disabled = false; btn.textContent = 'Place Order ✦'; }
-    showOrderFailure({ name: fullName, phone, address: addr, city, total, items: cartItems });
+    if (btn) { btn.disabled = false; btn.textContent = 'Place Order'; }
+    showOrderFailure({ name: fullName, phone, address: addr, city, total: t.total, items: cartItems });
     return;
   }
 
-  DB.track('purchase', { order_id: orderId, total });
+  DB.track('purchase', { order_id: orderId, total: t.total });
   Cart.clear();
-  _discountData = null;
+  _discountData = null; _promoMsg = ''; _promoOk = false;
 
   ensureSuccessModal();
   document.getElementById('successOrderId').textContent = orderId;
@@ -754,9 +706,9 @@ function showOrderFailure(o) {
       Your cart is safe — nothing was lost. Send us the details on WhatsApp and we will confirm it manually,
       or try again in a moment.</div>
     <a class="btn-fill" href="${wa}" target="_blank" rel="noopener"
-       style="display:inline-block;border-radius:50px;padding:14px 32px;font-size:13px;text-decoration:none">Send Order on WhatsApp</a>
+       style="display:inline-block;border-radius:999px;padding:14px 32px;font-size:13px;text-decoration:none">Send Order on WhatsApp</a>
     <button class="btn-outline" onclick="closeModal('orderFailModal')"
-       style="border-radius:50px;padding:14px 28px;font-size:13px;margin-left:8px">Try Again</button>
+       style="border-radius:999px;padding:14px 28px;font-size:13px;margin-left:8px">Try Again</button>
   </div>`;
   el.classList.add('open');
 }
@@ -769,7 +721,7 @@ function renderTrack() {
       <div class="sec-eyebrow">Track your order</div>
       <h1 class="sec-title">Order <em>Status</em></h1>
     </div>
-    <div style="background:#fff;border-radius:20px;padding:36px;border:1px solid rgba(196,168,216,.15)">
+    <div style="background:var(--surface);border-radius:20px;padding:36px;border:1px solid var(--line)">
       <div class="form-field">
         <label class="form-label">Order ID</label>
         <input class="form-input" id="trackOrderId" placeholder="ORD-1234567890">
@@ -778,7 +730,7 @@ function renderTrack() {
         <label class="form-label">Email Address</label>
         <input class="form-input" id="trackEmail" type="email" placeholder="your@email.com">
       </div>
-      <button class="btn-fill" onclick="trackOrder()" style="width:100%;border-radius:50px;padding:14px;font-size:13px;font-weight:600">Track Order →</button>
+      <button class="btn-fill" onclick="trackOrder()" style="width:100%;border-radius:999px;padding:14px;font-size:13px;font-weight:600">Track Order →</button>
       <div id="trackResult" style="margin-top:20px"></div>
     </div>
   </div>` + footerHTML();
@@ -788,35 +740,36 @@ async function trackOrder() {
   const orderId = document.getElementById('trackOrderId')?.value.trim();
   const email   = document.getElementById('trackEmail')?.value.trim();
   const result  = document.getElementById('trackResult');
-  if (!orderId || !email) { toast('Please enter your Order ID and email', 'err'); return; }
-  result.innerHTML = '<p style="color:var(--lt);font-size:13px">Looking up your order…</p>';
+  if (!orderId || !email) { toast('Please enter your Order ID and email'); return; }
+  result.innerHTML = '<p style="color:var(--ink-soft);font-size:13px">Looking up your order…</p>';
   try {
     const orders = await sbFetch(`orders?id=eq.${orderId}&customer_email=eq.${email}`);
-    if (!orders?.length) { result.innerHTML = '<p style="color:var(--sale);font-size:13px">Order not found. Please check your Order ID and email.</p>'; return; }
+    if (!orders?.length) { result.innerHTML = '<p style="color:var(--berry);font-size:13px">Order not found. Please check your Order ID and email.</p>'; return; }
     const o = orders[0];
     const statusColors = { pending:'#856404', confirmed:'#27643a', processing:'#004085', shipped:'#0c5460', delivered:'#27643a', cancelled:'#8b1a23' };
     const statusBg = { pending:'#fff3cd', confirmed:'#d4edda', processing:'#cce5ff', shipped:'#d1ecf1', delivered:'#d4edda', cancelled:'#fde8e6' };
     result.innerHTML = `
-      <div style="border-radius:14px;padding:24px;border:1px solid rgba(196,168,216,.15);background:#fff">
+      <div style="border-radius:14px;padding:24px;border:1px solid var(--line);background:var(--surface)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
           <strong style="font-size:14px">${o.id}</strong>
           <span style="background:${statusBg[o.status]||'#eee'};color:${statusColors[o.status]||'#333'};padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;text-transform:capitalize">${esc(o.status)}</span>
         </div>
-        <div style="font-size:13px;color:var(--mid)">
-          <div style="margin-bottom:6px">📅 Placed: ${new Date(o.created_at).toLocaleDateString('en-PK', { day:'numeric', month:'long', year:'numeric' })}</div>
+        <div style="font-size:13px;color:var(--ink-soft)">
+          <div style="margin-bottom:6px">Placed: ${new Date(o.created_at).toLocaleDateString('en-PK', { day:'numeric', month:'long', year:'numeric' })}</div>
           <div style="margin-bottom:6px">Items: ${formatPKR(o.subtotal)}</div>
           <div style="margin-bottom:6px">Delivery: ${o.delivery === 0 ? 'FREE' : formatPKR(o.delivery)}</div>
-          <div style="font-weight:700;color:var(--dk);margin-top:10px">Total Paid: ${formatPKR(o.total)}</div>
-          ${o.tracking_number ? `<div style="margin-top:10px;padding:10px;background:var(--p6);border-radius:8px">Tracking: <strong>${esc(o.tracking_number)}</strong></div>` : ''}
+          <div style="font-weight:700;color:var(--ink);margin-top:10px">Total Paid: ${formatPKR(o.total)}</div>
+          ${o.tracking_number ? `<div style="margin-top:10px;padding:10px;background:var(--mist);border-radius:8px">Tracking: <strong>${esc(o.tracking_number)}</strong></div>` : ''}
         </div>
       </div>`;
-  } catch(e) { result.innerHTML = '<p style="color:var(--sale);font-size:13px">Could not fetch order. Please try again.</p>'; }
+  } catch(e) { result.innerHTML = '<p style="color:var(--berry);font-size:13px">Could not fetch order. Please try again.</p>'; }
 }
 
 // ── ABOUT ─────────────────────────────────────────────────────
 function renderAbout() {
+  const storyProd = DB.getProds().find(x => x.category_id === 'bracelets') || DB.getProds()[0];
   return navHTML('about') + `
-  <div style="background:var(--p6);padding:56px 32px;border-bottom:1px solid rgba(196,168,216,.15)">
+  <div style="background:var(--mist);padding:56px 32px;border-bottom:1px solid var(--line)">
     <div style="max-width:1100px;margin:0 auto">
       <div class="sec-eyebrow" style="margin-bottom:10px">Who we are</div>
       <h1 class="sec-title">About Beads <em>N</em> Charms</h1>
@@ -826,22 +779,22 @@ function renderAbout() {
     <div class="about-hero-split">
       <div>
         <span class="sec-eyebrow">Our Story</span>
-        <h2 class="sec-title" style="margin-bottom:20px">From Beads to <em>Forever Pieces</em></h2>
-        <p style="font-size:15px;color:var(--mid);line-height:1.85;margin-bottom:16px">Beads N Charms began as a simple love for beaded accessories — colourful, playful, and personal. What started as handmade bracelets gifted to friends quickly grew into one of Pakistan's favourite handmade jewellery brands.</p>
-        <p style="font-size:15px;color:var(--mid);line-height:1.85;margin-bottom:32px">Today, we offer a full range of handpicked jewellery online — from delicate charms and beaded bracelets to permanent jewellery, welded right onto your wrist. We ship across Pakistan with Cash on Delivery available.</p>
-        <button class="btn-fill" onclick="navigate('shop')" style="border-radius:50px;padding:14px 32px;font-size:13px">Shop the Collection</button>
+        <h2 class="sec-title" style="margin-bottom:20px">From beads gifted to friends, to <em>forever pieces</em></h2>
+        <p style="font-size:15px;color:var(--ink-soft);line-height:1.85;margin-bottom:16px">Beads N Charms began as a simple love for beaded accessories — colourful, playful, and personal. What started as handmade bracelets gifted to friends quickly grew into one of Pakistan's favourite handmade jewellery brands.</p>
+        <p style="font-size:15px;color:var(--ink-soft);line-height:1.85;margin-bottom:32px">Today, we offer a full range of handpicked jewellery online — from delicate charms and beaded bracelets to permanent jewellery, welded right onto your wrist. We ship across Pakistan with Cash on Delivery available.</p>
+        <button class="btn-fill" onclick="navigate('shop')" style="border-radius:999px;padding:14px 32px;font-size:13px">Shop the Collection</button>
       </div>
-      <div style="background:var(--p6);border-radius:24px;height:400px;overflow:hidden">${beadArtSVG(DB.getProds().find(x => x.category_id === 'bracelets') || DB.getProds()[0])}</div>
+      <div style="border-radius:26px;overflow:hidden;box-shadow:var(--shadow)">${storyArtHTML()}</div>
     </div>
     <div style="text-align:center;margin-bottom:32px"><span class="sec-eyebrow">Our Values</span><h2 class="sec-title">What We Stand <em>For</em></h2></div>
     <div class="values-row">
-      <div class="value-card"><div class="value-icon-big">♥</div><h3>Handcrafted with Love</h3><p>Every piece is made with care, attention, and a genuine love for the craft. No mass production — only intentional pieces.</p></div>
-      <div class="value-card"><div class="value-icon-big">✦</div><h3>Pinterest-Inspired</h3><p>We curate aesthetics you actually pin — delicate, dreamy, and editorial. Your mood board, brought to life.</p></div>
-      <div class="value-card"><div class="value-icon-big">◆</div><h3>Pakistan-Made</h3><p>Proudly Pakistani. We support local craftsmanship and ship nationwide with cash on delivery across Pakistan.</p></div>
+      <div class="value-card"><div class="value-icon-big"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--grape)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z"/></svg></div><h3>Handcrafted with Love</h3><p>Every piece is made with care, attention, and a genuine love for the craft. No mass production — only intentional pieces.</p></div>
+      <div class="value-card"><div class="value-icon-big"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--grape)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9L6.6 20l1-6.1L3.2 9.5l6.1-.9z"/></svg></div><h3>Pinterest-Inspired</h3><p>We curate aesthetics you actually pin — delicate, dreamy, and editorial. Your mood board, brought to life.</p></div>
+      <div class="value-card"><div class="value-icon-big"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--grape)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z"/><path d="M12 12h.01"/></svg></div><h3>Pakistan-Made</h3><p>Proudly Pakistani. We support local craftsmanship and ship nationwide with cash on delivery across Pakistan.</p></div>
     </div>
     <div class="perm-banner">
-      <div><h2>Permanent Jewellery ✦</h2><p>Our signature service — a fine chain bracelet, anklet, or necklace welded onto your body with no clasp. It stays forever. Available at our pop-up stalls.</p></div>
-      <button class="btn-white" onclick="navigate('contact')" style="border-radius:50px;padding:14px 28px;white-space:nowrap">Book a Session →</button>
+      <div><h2>Permanent Jewellery</h2><p>Our signature service — a fine chain bracelet, anklet, or necklace welded onto your body with no clasp. It stays forever. Available at our pop-up stalls.</p></div>
+      <button class="btn-white" onclick="navigate('contact')" style="border-radius:999px;padding:14px 28px;white-space:nowrap">Book a Session →</button>
     </div>
   </div>` + footerHTML();
 }
@@ -849,7 +802,7 @@ function renderAbout() {
 // ── CONTACT ───────────────────────────────────────────────────
 function renderContact() {
   return navHTML('contact') + `
-  <div style="background:var(--p6);padding:56px 32px;border-bottom:1px solid rgba(196,168,216,.15)">
+  <div style="background:var(--mist);padding:56px 32px;border-bottom:1px solid var(--line)">
     <div style="max-width:1100px;margin:0 auto">
       <div class="sec-eyebrow" style="margin-bottom:10px">Get in touch</div>
       <h1 class="sec-title">Contact <em>Us</em></h1>
@@ -857,18 +810,18 @@ function renderContact() {
   </div>
   <div class="contact-page">
     <div class="contact-info">
-      <h2>Let's Talk <em style="font-family:'Fraunces',serif;font-style:italic;color:var(--p2)">Jewellery</em></h2>
+      <h2>Let's Talk <em style="font-family:'Fraunces',serif;font-style:italic;color:var(--grape)">Jewellery</em></h2>
       <p>Questions about an order, custom pieces, or permanent jewellery? We reply within a few hours.</p>
-      <div class="contact-item"><div class="contact-icon ig">${brandIcon('instagram',20)}</div><div><h4>Instagram</h4><p><a href="https://instagram.com/beads_ncharmss" target="_blank" style="color:var(--p1)">@beads_ncharmss</a> — DMs open</p></div></div>
-      <div class="contact-item"><div class="contact-icon wa">${brandIcon('whatsapp',20)}</div><div><h4>WhatsApp</h4><p><a href="https://wa.me/${CONFIG.WHATSAPP_NUMBER}" target="_blank" style="color:var(--p1)">+92 320 5586296</a></p></div></div>
-      <div class="contact-item"><div class="contact-icon">◆</div><div><h4>Location</h4><p>Pakistan — shipping nationwide, COD available</p></div></div>
-      <div class="contact-item"><div class="contact-icon">◷</div><div><h4>Response Time</h4><p>Within 24 hours on all channels</p></div></div>
+      <div class="contact-item"><div class="contact-icon ig">${brandIcon('instagram',20)}</div><div><h4>Instagram</h4><p><a href="https://instagram.com/beads_ncharmss" target="_blank" style="color:var(--plum)">@beads_ncharmss</a> — DMs open</p></div></div>
+      <div class="contact-item"><div class="contact-icon wa">${brandIcon('whatsapp',20)}</div><div><h4>WhatsApp</h4><p><a href="https://wa.me/${CONFIG.WHATSAPP_NUMBER}" target="_blank" style="color:var(--plum)">+92 320 5586296</a></p></div></div>
+      <div class="contact-item"><div class="contact-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 6.5 5.4 5.4 0 0 1 21.3 12C19 16.4 12 21 12 21Z"/><circle cx="12" cy="12" r="2.6"/></svg></div><div><h4>Location</h4><p>Pakistan — shipping nationwide, COD available</p></div></div>
+      <div class="contact-item"><div class="contact-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><h4>Response Time</h4><p>Within 24 hours on all channels</p></div></div>
     </div>
     <div class="contact-form-card">
       <h3>Send a Message</h3>
       <div class="form-row">
-        <div class="form-field"><label class="form-label">Name <span style="color:var(--sale)">*</span></label><input class="form-input" id="ctName" placeholder="Your name"></div>
-        <div class="form-field"><label class="form-label">Phone / Instagram <span style="color:var(--sale)">*</span></label><input class="form-input" id="ctContact" placeholder="@handle or +92…"></div>
+        <div class="form-field"><label class="form-label">Name <span style="color:var(--berry)">*</span></label><input class="form-input" id="ctName" placeholder="Your name"></div>
+        <div class="form-field"><label class="form-label">Phone / Instagram <span style="color:var(--berry)">*</span></label><input class="form-input" id="ctContact" placeholder="@handle or +92…"></div>
       </div>
       <div class="form-field"><label class="form-label">Subject</label>
         <select class="form-input" id="ctSubject">
@@ -879,8 +832,8 @@ function renderContact() {
           <option>Bulk / Wholesale</option>
         </select>
       </div>
-      <div class="form-field"><label class="form-label">Message <span style="color:var(--sale)">*</span></label><textarea class="form-input" id="ctMsg" rows="5" placeholder="Tell us what you have in mind…"></textarea></div>
-      <button class="btn-fill" onclick="submitContact()" style="width:100%;border-radius:50px;padding:16px;font-size:13px;font-weight:600">Send Message ✦</button>
+      <div class="form-field"><label class="form-label">Message <span style="color:var(--berry)">*</span></label><textarea class="form-input" id="ctMsg" rows="5" placeholder="Tell us what you have in mind…"></textarea></div>
+      <button class="btn-fill" onclick="submitContact()" style="width:100%;border-radius:999px;padding:16px;font-size:13px;font-weight:600">Send Message</button>
     </div>
   </div>
   <div class="modal-bg" id="contactSuccessModal">
@@ -888,7 +841,7 @@ function renderContact() {
       <div class="modal-icon">✓</div>
       <div class="modal-title">Message Received!</div>
       <div class="modal-sub">We'll get back to you within 24 hours. DM us on Instagram too!</div>
-      <button class="btn-fill" onclick="closeModal('contactSuccessModal');renderPage('home')" style="border-radius:50px;padding:14px 32px;font-size:13px">Back to Home</button>
+      <button class="btn-fill" onclick="closeModal('contactSuccessModal');renderPage('home')" style="border-radius:999px;padding:14px 32px;font-size:13px">Back to Home</button>
     </div>
   </div>` + footerHTML();
 }
@@ -897,7 +850,7 @@ async function submitContact() {
   const name    = document.getElementById('ctName')?.value.trim();
   const contact = document.getElementById('ctContact')?.value.trim();
   const msg     = document.getElementById('ctMsg')?.value.trim();
-  if (!name || !contact || !msg) { toast('Please fill in all required fields', 'err'); return; }
+  if (!name || !contact || !msg) { toast('Please fill in all required fields'); return; }
   await DB.saveContact({ name, contact, subject: document.getElementById('ctSubject')?.value, message: msg, status: 'unread' });
   openModal('contactSuccessModal');
 }
