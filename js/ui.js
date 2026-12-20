@@ -452,7 +452,7 @@ function footerHTML() {
       </div>
       <div class="foot-base">
         <span>© 2026 Beads N Charmss — Handmade in Pakistan</span>
-        <span>Product artwork is watercolour illustration created for the redesign — prices, codes and delivery terms match the live store. Real product photography will replace it.</span>
+        <span>Product artwork is illustrated for Beads N Charmss. Real product photography is coming soon — prices, codes and delivery terms shown are current.</span>
       </div>
     </div>
   </footer>`;

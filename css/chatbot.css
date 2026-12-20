@@ -413,3 +413,15 @@
 @keyframes bnc-chat-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(194,39,94,.45); } 50% { box-shadow: 0 0 0 8px rgba(194,39,94,0); } }
 @media (prefers-reduced-motion: reduce) { .bnc-chat-mic.listening { animation: none; } }
 .bnc-chat-bubble[dir="rtl"] { text-align: right; }
+
+/* Chat input: single-line placeholder must never wrap/clip.
+   Short localized placeholder text is set in chatbot.js;
+   this keeps the box one line tall until the customer types. */
+.bnc-chat-form textarea{
+  min-height:46px;line-height:1.35}
+.bnc-chat-form textarea::placeholder{color:var(--ink-soft,#5c4a6b);opacity:.9}
+/* Customer floats never appear in admin (also in styles.css) */
+body.admin-view .bnc-chat-launcher,
+body.admin-view .bnc-chat-panel,
+body.admin-view .bnc-chat-nudge,
+body.admin-view .wa-float{display:none!important}

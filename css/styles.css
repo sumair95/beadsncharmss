@@ -893,3 +893,154 @@ textarea.form-input {resize:vertical;min-height:80px}
 .sk-hero{height:340px;margin-bottom:32px}
 .sk-row{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
 .sk-card{height:320px}
+
+/* ============================================================
+   Admin colour fix (21 Dec 2026)
+   Root cause of the unreadable admin screenshots: legacy admin
+   rules paired hard-coded light surfaces with design tokens
+   (--ink/--ink-soft/--plum) that lighten in dark mode, and the
+   deep-plum sidebar inherited pale text at low opacity.
+   Every admin surface below uses token surface + token ink, or
+   a fixed deep surface + white text, so contrast holds in
+   BOTH light and dark mode. Presentation only — admin.js,
+   Supabase, config and checkout logic are untouched.
+   ============================================================ */
+
+/* --- Login --- */
+.admin-login-wrap{background:var(--mist);color:var(--ink);padding:24px}
+.admin-login-card{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-lg);width:min(380px,100%)}
+.admin-login-card .logo-big{color:var(--ink)}
+.admin-login-card .logo-big em{color:var(--berry)}
+.admin-login-card .logo-sub{color:var(--ink-soft);font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.admin-login-card .form-field{text-align:left}
+.admin-login-card .form-label{color:var(--ink)}
+
+/* --- Forms everywhere in admin + admin modals --- */
+.form-label{color:var(--ink)}
+.form-input,.search-field,.sale-pct-input,.sort-sel{
+  background:var(--bg);color:var(--ink);
+  border:1px solid var(--line);color-scheme:inherit}
+.form-input:focus,.search-field:focus,.sale-pct-input:focus,.sort-sel:focus{
+  border-color:var(--grape);background:var(--surface);outline:2px solid var(--mist-2)}
+.form-input::placeholder,.search-field::placeholder,.sale-pct-input::placeholder{
+  color:var(--ink-soft);opacity:.85}
+.form-input option,.sort-sel option{background:var(--surface);color:var(--ink)}
+.form-input:-webkit-autofill{
+  -webkit-text-fill-color:var(--ink);
+  -webkit-box-shadow:0 0 0 1000px var(--bg) inset;caret-color:var(--ink)}
+.admin-main input,.admin-main select,.admin-main textarea,
+.modal-form-inner input,.modal-form-inner select,.modal-form-inner textarea{
+  color-scheme:inherit}
+.admin-main input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+.admin-main textarea{
+  background:var(--bg);color:var(--ink);border-color:var(--line)}
+.admin-main input::placeholder,.admin-main textarea::placeholder{
+  color:var(--ink-soft);opacity:.85}
+
+/* --- Buttons in admin / login / admin modals ---
+   Fixed deep plum + white text in both modes: never the
+   lavender-with-white-text combination from the screenshots. */
+.admin-login-card .btn-fill,.admin-main .btn-fill,.admin-card .btn-fill,
+.modal-form-inner .btn-fill{
+  background:#45225e;color:#fff;border:2px solid #45225e}
+.admin-login-card .btn-fill:hover,.admin-main .btn-fill:hover,
+.admin-card .btn-fill:hover,.modal-form-inner .btn-fill:hover{
+  background:#331743;border-color:#331743;color:#fff}
+.btn-ghost{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:999px;border:1.5px solid var(--line);
+  background:transparent;color:var(--ink);
+  font-weight:700;padding:10px 18px;min-height:42px;cursor:pointer}
+.btn-ghost:hover{background:var(--mist);color:var(--ink)}
+.admin-main .btn-outline,.modal-form-inner .btn-outline{
+  border-color:var(--ink);color:var(--ink);background:transparent}
+.admin-main .btn-outline:hover,.modal-form-inner .btn-outline:hover{background:var(--mist)}
+
+/* --- Sidebar: fixed deep plum, white text at readable opacity --- */
+.admin-sidebar{background:#241233;color:#fff}
+.as-brand{border-bottom:1px solid rgba(255,255,255,.16)}
+.as-logo{color:#fff}
+.as-logo em{color:#f2b04e}
+.as-sub{color:rgba(255,255,255,.72)}
+.as-nav-item{color:rgba(255,255,255,.84)}
+.as-nav-item:hover{background:rgba(255,255,255,.12);color:#fff}
+.as-nav-item.active{background:#7440b8;color:#fff}
+.as-nav-sep{color:rgba(255,255,255,.6)}
+.as-footer{border-top:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.78)}
+.as-footer div{color:rgba(255,255,255,.78)!important}
+.admin-sidebar .btn-ghost{
+  background:rgba(255,255,255,.07);color:#fff;
+  border-color:rgba(255,255,255,.38);opacity:1!important}
+.admin-sidebar .btn-ghost:hover{background:rgba(255,255,255,.16);color:#fff}
+
+/* --- Dashboard / cards / stats --- */
+.admin-layout{background:var(--bg);color:var(--ink)}
+.admin-main{background:var(--bg);color:var(--ink)}
+.admin-topbar h1{color:var(--ink)}
+.admin-topbar p{color:var(--ink-soft)}
+.stat-card,.admin-card{
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);box-shadow:var(--shadow)}
+.stat-label{color:var(--ink-soft)}
+.stat-val{color:var(--grape-ink)}
+.stat-change{color:var(--ink-soft)}
+.admin-card-hdr{border-bottom:1px solid var(--line);color:var(--ink)}
+.admin-card-hdr h3{color:var(--ink)}
+.admin-card-body{color:var(--ink)}
+
+/* --- Tables (products/categories/sales/discounts/orders/email/reviews) --- */
+.admin-table{color:var(--ink)}
+.admin-table th{background:var(--mist);color:var(--ink-soft);border-bottom:1px solid var(--line)}
+.admin-table td{color:var(--ink);border-bottom:1px solid var(--line)}
+.admin-table tr:hover td{background:var(--mist)}
+.at-name{color:var(--ink)}
+.at-sub{color:var(--ink-soft)}
+.act-btns{display:flex;gap:6px;flex-wrap:wrap}
+.act-btn{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.act-btn:hover{background:var(--mist);border-color:var(--grape);color:var(--ink)}
+.act-btn.danger:hover{background:var(--berry-soft);border-color:var(--berry);color:var(--berry)}
+/* Status tags keep light tint + dark text in both modes (readable either way) */
+.status-tag{border:1px solid rgba(0,0,0,.06)}
+.st-featured{background:var(--mist-2);color:var(--plum-deep)}
+/* Inline-styled low-stock alert keeps its amber tint; force dark text on it */
+.admin-card[style*="fff3cd"] .admin-card-hdr h3{color:#856404}
+.admin-main [style*="color:var(--lt)"],.admin-main [style*="color: var(--lt)"]{color:var(--ink-soft)!important}
+.admin-main [style*="color:var(--mid)"],.admin-main [style*="color: var(--mid)"]{color:var(--ink-soft)!important}
+.admin-main [style*="color:var(--dk)"],.admin-main [style*="color: var(--dk)"]{color:var(--ink)!important}
+.admin-main [style*="color:var(--xl)"],.admin-main [style*="color: var(--xl)"]{color:var(--ink-soft)!important}
+.admin-main [style*="color:var(--p1)"],.admin-main [style*="color: var(--p1)"]{color:var(--grape-ink)!important}
+.admin-main [style*="color:var(--p2)"],.admin-main [style*="color: var(--p2)"]{color:var(--grape-ink)!important}
+
+/* --- Toggles, emoji/colour pickers, sale inputs --- */
+.ts-track{background:var(--mist-2);border:1px solid var(--line)}
+.ts-thumb{background:#fff;border:1px solid var(--line)}
+.toggle-switch input:checked~.ts-track{background:#45225e}
+.ts-label{color:var(--ink)}
+.emoji-opt{color:var(--ink)}
+.emoji-opt:hover{background:var(--mist)}
+.emoji-opt.sel{border-color:var(--grape);background:var(--mist)}
+.color-swatch.sel{border-color:var(--grape)}
+
+/* --- Admin form modals (product/category/discount) ---
+   .modal-form-inner/.modal-form-hdr were never defined, so the
+   forms rendered on the page background with token text. */
+.modal-form-inner{
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-radius:24px;
+  box-shadow:var(--shadow-lg);width:100%;max-height:92dvh;
+  overflow-y:auto;padding:28px;transform:scale(.96);transition:transform .25s}
+.modal-form-hdr{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.modal-form-hdr h3{font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--ink);margin:0}
+.modal-form-hdr button{color:var(--ink-soft)!important}
+.modal-box{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.modal-title{color:var(--ink)}
+.modal-sub{color:var(--ink-soft)}
+.modal-id{background:var(--mist);color:var(--grape-ink)}
+
+/* --- Customer floats never appear in admin --- */
+body.admin-view .bnc-chat-launcher,
+body.admin-view .bnc-chat-panel,
+body.admin-view .bnc-chat-nudge,
+body.admin-view .wa-float{display:none!important}
