@@ -27,7 +27,7 @@
   align-items: center;
   gap: 9px;
   min-height: 58px;
-  padding: 10px 18px 10px 14px;
+  padding: 8px 18px 8px 9px;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(135deg, #45225e, #c2275e);
@@ -39,6 +39,13 @@
 }
 .bnc-chat-launcher:hover { transform: translateY(-2px); box-shadow: 0 20px 44px rgba(69, 34, 94, .38); }
 .bnc-chat-launcher svg { width: 25px; height: 25px; flex: 0 0 auto; }
+.bnc-bead-robot { display: block; flex: 0 0 auto; }
+.bnc-chat-launcher .bnc-bead-robot-launcher {
+  width: 40px; height: 40px; padding: 3px; box-sizing: border-box;
+  border-radius: 50%; background: #fff8ee;
+  border: 2px solid rgba(255,255,255,.85);
+  box-shadow: 0 4px 14px rgba(51,23,67,.28);
+}
 .bnc-chat-launcher .bnc-chat-unread {
   position: absolute;
   top: -4px;
@@ -117,16 +124,16 @@
 .bnc-chat-avatar {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: rgba(255,255,255,.16);
-  border: 1px solid rgba(255,255,255,.35);
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 21px;
-  font-style: italic;
+  background: #fff8ee;
+  border: 2px solid rgba(255,255,255,.85);
+  box-shadow: 0 5px 16px rgba(51,23,67,.30);
+  overflow: hidden;
 }
+.bnc-chat-avatar .bnc-bead-robot-head { width: 44px; height: 44px; }
 .bnc-chat-head h2 {
   margin: 0;
   font-family: "Fraunces", Georgia, serif;
@@ -157,6 +164,15 @@
   scroll-behavior: smooth;
 }
 .bnc-chat-msg { display: flex; margin: 0 0 12px; }
+.bnc-chat-msg.assistant { gap: 8px; align-items: flex-start; }
+.bnc-chat-msg-avatar {
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 34px; height: 34px; margin-top: 2px; border-radius: 50%;
+  background: #fff8ee; border: 1px solid var(--line, #e8def3);
+  box-shadow: 0 3px 10px rgba(69,34,94,.12); overflow: hidden;
+}
+.bnc-chat-msg-avatar .bnc-bead-robot-msg { width: 30px; height: 30px; }
+.bnc-chat-msg.assistant .bnc-chat-bubble { max-width: calc(88% - 42px); }
 .bnc-chat-msg.user { justify-content: flex-end; }
 .bnc-chat-bubble {
   max-width: 88%;
