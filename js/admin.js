@@ -10,9 +10,175 @@ let _cfmEmoji      = '📿';
 
 const EMOJIS = ['📿','💍','✨','💜','🌸','📱','🔑','🦋','🌙','⭐','💎','🍓','🌈','💫','🎀','🌺','💐','🧿','🪬','🫧'];
 
+// ── Password recovery (Supabase Auth) ─────────────────────────
+// Admin auth is Supabase Auth over raw REST (see Auth in js/config.js;
+// there is no supabase-js client). "Forgot password?" POSTs to
+// /auth/v1/recover, Supabase emails a link back to /admin with
+// #access_token=…&type=recovery in the hash, and the new password is
+// set with PUT /auth/v1/user using that recovery token. The token is
+// captured here, at script load, because the router boot in
+// index.html replaceState()s the URL and would wipe the hash. It is
+// kept in memory only — never localStorage — and the hash is cleaned
+// from the address bar immediately.
+let _adminRecovery = (() => {
+  try {
+    if (!location.hash || location.hash.length < 2) return null;
+    const q = new URLSearchParams(location.hash.slice(1));
+    const type = q.get('type');
+    const token = q.get('access_token');
+    const error = q.get('error_description') || q.get('error_code') || q.get('error');
+    if (type !== 'recovery' && !error) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (type === 'recovery' && token) return { token };
+    return { error: error || 'invalid' };
+  } catch { return null; }
+})();
+
+// One-shot banner shown on the login card (e.g. after a reset).
+let _adminLoginNotice = null;
+
 // ── Router ────────────────────────────────────────────────────
 function renderAdmin() {
+  if (_adminRecovery && _adminRecovery.token) return renderAdminResetPassword();
   return Auth.isAuthed() ? renderAdminPanel() : renderAdminLogin();
+}
+
+function adminLoginBannerHTML() {
+  if (_adminRecovery && _adminRecovery.error) {
+    return `<p class="admin-login-msg is-error" role="alert">That password reset link has expired or is no longer valid. Enter your email below and tap “Forgot password?” to get a new one.</p>`;
+  }
+  if (_adminLoginNotice) {
+    return `<p class="admin-login-msg is-success" role="status">${esc(_adminLoginNotice)}</p>`;
+  }
+  return '';
+}
+
+async function doAdminForgotPassword() {
+  const email = document.getElementById('adminEmail')?.value.trim() || '';
+  const err   = document.getElementById('adminErr');
+  const msg   = document.getElementById('adminMsg');
+  const btn   = document.getElementById('adminForgotBtn');
+  const fail  = m => { if (err) { err.textContent = m; err.style.display = 'block'; } if (msg) msg.style.display = 'none'; };
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    fail('Enter the admin email address above first, then tap “Forgot password?”.');
+    document.getElementById('adminEmail')?.focus();
+    return;
+  }
+  if (err) err.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+
+  try {
+    await fetch(CONFIG.SUPABASE_URL + '/auth/v1/recover?redirect_to=' +
+      encodeURIComponent(location.origin + '/admin'), {
+      method: 'POST',
+      headers: { 'apikey': CONFIG.SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    // Generic message whatever Supabase answered, so this form never
+    // reveals whether an admin account exists for an email.
+    if (msg) {
+      msg.textContent = 'If an admin account exists for that email, a password reset link is on its way. Check the inbox (and spam folder) — the link expires, so use it promptly.';
+      msg.style.display = 'block';
+    }
+  } catch {
+    fail('Could not reach the server. Check your connection and try again.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Forgot password?'; }
+  }
+}
+
+function renderAdminResetPassword() {
+  return `<div class="admin-login-wrap">
+    <div class="admin-login-card">
+      <div style="font-size:2.5rem;margin-bottom:16px">💜</div>
+      <div class="logo-big">Beads <em>n</em> Charms</div>
+      <div class="logo-sub">SET NEW PASSWORD</div>
+      <p class="admin-login-note">Choose a new password for the store admin account. You will sign in with it straight after.</p>
+      <div class="form-field">
+        <label class="form-label" for="adminNewPw">New password</label>
+        <div class="admin-pw-wrap">
+          <input class="form-input" id="adminNewPw" type="password" autocomplete="new-password" placeholder="At least 8 characters" onkeydown="if(event.key==='Enter')document.getElementById('adminNewPw2').focus()">
+          <button type="button" class="admin-pw-toggle" onclick="toggleAdminPw('adminNewPw', this)" aria-label="Show new password">Show</button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="adminNewPw2">Confirm new password</label>
+        <div class="admin-pw-wrap">
+          <input class="form-input" id="adminNewPw2" type="password" autocomplete="new-password" placeholder="Repeat the new password" onkeydown="if(event.key==='Enter')doAdminResetPassword()">
+          <button type="button" class="admin-pw-toggle" onclick="toggleAdminPw('adminNewPw2', this)" aria-label="Show confirmation password">Show</button>
+        </div>
+      </div>
+      <p id="adminResetErr" class="admin-login-msg is-error" role="alert" style="display:none"></p>
+      <button class="btn-fill" id="adminResetBtn" onclick="doAdminResetPassword()" style="width:100%;border-radius:50px;padding:14px;font-size:13px;font-weight:600">Set New Password</button>
+      <button class="btn-ghost" onclick="cancelAdminReset()" style="width:100%;margin-top:10px;font-size:12px">← Back to Sign In</button>
+    </div>
+  </div>`;
+}
+
+function toggleAdminPw(id, btn) {
+  const input = document.getElementById(id);
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  if (btn) btn.textContent = show ? 'Hide' : 'Show';
+  input.focus();
+}
+
+function cancelAdminReset() {
+  _adminRecovery = null;
+  renderPage('admin');
+}
+
+async function doAdminResetPassword() {
+  const pw  = document.getElementById('adminNewPw')?.value || '';
+  const pw2 = document.getElementById('adminNewPw2')?.value || '';
+  const err = document.getElementById('adminResetErr');
+  const btn = document.getElementById('adminResetBtn');
+  const fail = m => { if (err) { err.textContent = m; err.style.display = 'block'; } };
+
+  if (!_adminRecovery || !_adminRecovery.token) {
+    _adminRecovery = { error: 'expired' };
+    renderPage('admin');
+    return;
+  }
+  if (pw.length < 8) { fail('Use at least 8 characters for the new password.'); return; }
+  if (pw !== pw2)    { fail('The two passwords do not match. Try again.'); return; }
+  if (err) err.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+
+  try {
+    const res = await fetch(CONFIG.SUPABASE_URL + '/auth/v1/user', {
+      method: 'PUT',
+      headers: {
+        'apikey': CONFIG.SUPABASE_KEY,
+        'Authorization': 'Bearer ' + _adminRecovery.token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ password: pw })
+    });
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        // Recovery token expired or already used.
+        _adminRecovery = { error: 'expired' };
+        renderPage('admin');
+        return;
+      }
+      let detail = '';
+      try { const j = await res.json(); detail = j.msg || j.message || j.error_description || ''; } catch {}
+      fail(detail || ('Could not update the password (' + res.status + '). Try again.'));
+      return;
+    }
+    _adminRecovery = null;
+    Auth.clear();
+    _adminLoginNotice = 'Password updated. Sign in with your new password.';
+    renderPage('admin');
+    _adminLoginNotice = null;
+  } catch {
+    fail('Could not reach the server. Check your connection and try again.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Set New Password'; }
+  }
 }
 
 function renderAdminLogin() {
@@ -29,8 +195,11 @@ function renderAdminLogin() {
         <label class="form-label">Password</label>
         <input class="form-input" id="adminPw" type="password" autocomplete="current-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doAdminLogin()">
       </div>
+      ${adminLoginBannerHTML()}
       <p id="adminErr" style="color:var(--sale);font-size:13px;margin-bottom:14px;display:none"></p>
+      <p id="adminMsg" class="admin-login-msg is-success" role="status" style="display:none"></p>
       <button class="btn-fill" id="adminSignInBtn" onclick="doAdminLogin()" style="width:100%;border-radius:50px;padding:14px;font-size:13px;font-weight:600">Sign In →</button>
+      <button type="button" class="admin-forgot-link" id="adminForgotBtn" onclick="doAdminForgotPassword()">Forgot password?</button>
       <button class="btn-ghost" onclick="navigate('home')" style="width:100%;margin-top:10px;font-size:12px">← Back to Store</button>
     </div>
   </div>`;

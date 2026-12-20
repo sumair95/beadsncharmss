@@ -46,17 +46,20 @@ breaks.
 | 21 Dec 2026 | #5 | `3158dd9e` | Voice fallback (mic always visible, blocked-permission explanation, WhatsApp voice note), Our Story dark-mode colours, exact one-product price answer, narrow grid + chat chips | Live re-verified after deploy settled |
 | 21 Dec 2026 | #6 | `a25af7a0` | Admin colours all screens (login, dashboard, tables, forms, modals), chatbot/WhatsApp floats hidden in admin, chat placeholder, brand spelling, footer copy | Admin login live-verified readable; dark-mode dashboard screenshot from owner still pending |
 | 21 Dec 2026 | #8 | `1fbffb7b` | **Bead robot logo** in chatbot launcher, header avatar and assistant message avatar (inline SVG `beadRobotSVG()` in `js/chatbot.js`, styles in `css/chatbot.css`; standalone SVG/PNG kept by owner) | Live-verified launcher/header/message avatars; backup branch `live-working-2026-12-21-logo` at this commit |
-| 21 Dec 2026 | #9 | (this PR) | **Admin link removed from storefront** for safety: footer "Admin" link deleted, `robots.txt` disallows `/admin`, sitemap contains no `/admin`; admin remains reachable only by typing `/admin` directly (route unchanged, `noindex`) | Smoke-verified no storefront admin entry and `/admin` route intact; parent live-check after merge; backup branch `live-working-2026-12-21-no-admin-link` to be created at merge commit |
+| 21 Dec 2026 | #9 | `0b4f7151` | **Admin link removed from storefront** for safety: footer "Admin" link deleted, `robots.txt` disallows `/admin`, sitemap contains no `/admin`; admin remains reachable only by typing `/admin` directly (route unchanged, `noindex`) | Live-verified footer/header clean, `/admin` login readable, floats hidden; backup branch `live-working-2026-12-21-no-admin-link` at this commit |
+| 21 Dec 2026 | #10 | (this PR) | **Admin password reset**: "Forgot password?" on `/admin` login via Supabase Auth `/auth/v1/recover` (generic message, no account enumeration), recovery-link handling (`#access_token…&type=recovery` captured at script load before router wipes hash, memory only), set-new-password form (min 8, confirm, show/hide) via `PUT /auth/v1/user`, expired-link banner with request-again. `js/admin.js` now also kept in the exact-match source folder | 14/14 stubbed-auth smoke tests; reset email end-to-end NOT yet tested — owner must verify Supabase Auth URL config (see §7) and test with the real admin email; backup branch `live-working-2026-12-21-password-reset` to be created at merge commit |
 
 **Latest working version (revert point):**
-branch **`live-working-2026-12-21-logo`** → commit
-**`1fbffb7b90a8cace38cac9e034a21e6edcdef65e`** (PR #8 merge,
-live-verified). Earlier point `live-working-2026-12-21` →
-`a25af7a0f53e3cb698ce861777db751cc52bbf37` (PR #6 merge) is retained.
-Created because the GitHub connector tools available here can create
-branches but not tags. If a tag is created later, use the same name.
-After this PR is live-verified, `live-working-2026-12-21-no-admin-link`
-at its merge commit becomes the newest point.
+branch **`live-working-2026-12-21-no-admin-link`** → commit
+**`0b4f7151a2a7a9b2f9d109a3e4bc07837785428f`** (PR #9 merge,
+live-verified). Earlier points `live-working-2026-12-21-logo` →
+`1fbffb7b90a8cace38cac9e034a21e6edcdef65e` (PR #8) and
+`live-working-2026-12-21` → `a25af7a0f53e3cb698ce861777db751cc52bbf37`
+(PR #6) are retained. Created because the GitHub connector tools
+available here can create branches but not tags. If a tag is created
+later, use the same name. After PR #10 is live-verified,
+`live-working-2026-12-21-password-reset` at its merge commit becomes
+the newest point.
 
 ## 3. Architecture and file map
 
@@ -70,7 +73,7 @@ at its merge commit becomes the newest point.
 | `js/ui.js` | Header/footer, product cards, cart drawer, search, toasts, WhatsApp float, promo state |
 | `js/pages.js` | Home, Shop, PDP, checkout, track, About/Our Story, Contact rendering |
 | `js/chatbot.js` | Catalogue-aware assistant, translation, custom/booking flows, owner translator, voice |
-| `js/admin.js` | Admin panel functionality — do not change behaviour, see §4 |
+| `js/admin.js` | Admin panel + login/password-reset UI (also kept in exact-match source folder since PR #10) — do not change behaviour except owner-requested auth UX, see §4/§7 |
 | `js/policies.js`, `js/modals.js` | Policy pages; lazy-injected success/admin modals — do not touch |
 | `REDESIGN.md` | Redesign history v2 → v4 (exact match) + colour-fix notes |
 | `CHATBOT.md` | Chatbot reference: behaviour, config, translation/voice limits, pilot reuse, backend upgrade |
@@ -180,6 +183,32 @@ Full detail in `CHATBOT.md`. In short:
   `robots.txt` disallows `/admin`, and `sitemap.xml` must not list it.
   Hiding the link is obscurity, not security — the login/Auth check
   is the real protection; never weaken it.
+- **Auth mechanism:** Supabase Auth over raw REST — no supabase-js
+  client. `Auth` in `js/config.js` signs in via
+  `POST /auth/v1/token?grant_type=password` and keeps the session in
+  localStorage (`bnc_admin_session`); RLS "TO authenticated" policies
+  key off that token. No password is stored or shipped in code.
+- **Password reset (PR #10):** "Forgot password?" on the `/admin`
+  login POSTs the entered email to `/auth/v1/recover` with
+  `redirect_to=<origin>/admin` and always shows the same generic
+  message (no account enumeration). Supabase emails a link back to
+  `/admin#access_token=…&type=recovery`; `js/admin.js` captures the
+  token at script load (the router boot `replaceState`s the URL and
+  would wipe the hash), keeps it in memory only, cleans the hash,
+  and shows a set-new-password form (min 8 chars, confirm, show/hide)
+  that `PUT`s `/auth/v1/user` with the recovery token, then clears
+  any session and returns to login. Expired/invalid links
+  (`error_code=otp_expired` or 401/403 on update) show a banner and
+  the same forgot-password form requests a new link.
+- **Owner must verify in Supabase dashboard** (Authentication →
+  URL Configuration): Site URL `https://beadsncharmss.com` and
+  Redirect URLs include `https://beadsncharmss.com/admin` (plus the
+  `www` variant if used); email provider/templates enabled. Until the
+  owner tests with the real admin email, do not claim the reset email
+  works end-to-end. Nobody should trigger a reset email to the real
+  admin account except the owner. Fallback if email fails:
+  Supabase dashboard → Authentication → Users → admin user → reset /
+  set password there.
 - Chatbot and WhatsApp floats are hidden under `body.admin-view`.
 - Dark-mode dashboard verification by the owner's screenshot is still
   pending (§8). Nobody should ask for or use admin credentials to
@@ -253,18 +282,21 @@ Outstanding:
 
 ## 11. Revert guide — latest working version
 
-**Named revert point:** branch **`live-working-2026-12-21-logo`** →
-`1fbffb7b90a8cace38cac9e034a21e6edcdef65e` (PR #8 merge, live-verified
-bead robot chatbot, 21 Dec 2026); earlier point
+**Named revert point:** branch
+**`live-working-2026-12-21-no-admin-link`** →
+`0b4f7151a2a7a9b2f9d109a3e4bc07837785428f` (PR #9 merge, live-verified
+21 Dec 2026); earlier points `live-working-2026-12-21-logo` →
+`1fbffb7b90a8cace38cac9e034a21e6edcdef65e` (PR #8) and
 `live-working-2026-12-21` → `a25af7a0f53e3cb698ce861777db751cc52bbf37`
-(PR #6 merge) retained. After PR #9 is live-verified,
-`live-working-2026-12-21-no-admin-link` at its merge commit is newest.
+(PR #6) retained. After PR #10 is live-verified,
+`live-working-2026-12-21-password-reset` at its merge commit is newest.
 Standing rule: after every
 verified live change, create a new dated `live-working-YYYY-MM-DD`
 branch/tag at that merge commit and update this section. Never delete
 the most recent live-working point.
 
-Merge commits, newest first: PR #8 `1fbffb7b`, PR #7 `4925caa4`
+Merge commits, newest first: PR #9 `0b4f7151`, PR #8 `1fbffb7b`,
+PR #7 `4925caa4`
 (docs only), PR #6 `a25af7a0`, PR #5 `3158dd9e`, PR #4 `c01e6781`,
 PR #3 `e5a5f6bb`, PR #2 `8b7e9c3b`, PR #1 `ecee8c8`. Docs-only
 merges do not change site behaviour and never need reverting for a
@@ -303,7 +335,17 @@ Only if the site is badly broken and a PR revert is not enough:
 
 ## 12. Changelog
 
-- **21 Dec 2026 — PR #9 (this PR):** removed the footer Admin link (the only customer-visible admin entry; header/mobile nav/chatbot checked clean) so admin is reachable only by typing `/admin` directly; `robots.txt` now disallows `/admin`, sitemap already had no `/admin`; `/admin` route/Auth/`js/admin.js` unchanged. Backup branch `live-working-2026-12-21-no-admin-link` to be created at merge commit; revert point before this change is `live-working-2026-12-21-logo` (`1fbffb7b`).
+- **21 Dec 2026 — PR #10 (this PR):** admin password reset added —
+  "Forgot password?" on `/admin` login (Supabase Auth
+  `/auth/v1/recover`, generic no-enumeration message), recovery-token
+  capture at script load, set-new-password form via `PUT /auth/v1/user`,
+  expired-link handling; `js/admin.js` now kept in exact-match source
+  folder; `js/config.js`/Supabase data untouched. Owner must verify
+  Supabase Auth URL Configuration and test the reset email himself
+  (see §7). Backup branch `live-working-2026-12-21-password-reset` to
+  be created at merge commit; revert point before this change is
+  `live-working-2026-12-21-no-admin-link` (`0b4f7151`).
+- **21 Dec 2026 — PR #9 `0b4f7151`:** removed the footer Admin link (the only customer-visible admin entry; header/mobile nav/chatbot checked clean) so admin is reachable only by typing `/admin` directly; `robots.txt` now disallows `/admin`, sitemap already had no `/admin`; `/admin` route/Auth/`js/admin.js` unchanged. Live-verified; backup branch `live-working-2026-12-21-no-admin-link` at this commit.
 - **21 Dec 2026 — PR #8 `1fbffb7b`:** bead robot logo in chatbot launcher/header/message avatar, live-verified; backup branch `live-working-2026-12-21-logo` at this commit.
 
 - **21 Dec 2026 — PR #6 `a25af7a0`:** admin colours all screens,
