@@ -45,18 +45,18 @@ breaks.
 | 21 Dec 2026 | #4 | `c01e6781` | **Exact-match redesign + multilingual chatbot live**: watercolour artwork, chips-toolbar Shop, English/Urdu/Roman Urdu assistant, WhatsApp handover | Live-verified homepage, Shop, chatbot price + Roman Urdu delivery |
 | 21 Dec 2026 | #5 | `3158dd9e` | Voice fallback (mic always visible, blocked-permission explanation, WhatsApp voice note), Our Story dark-mode colours, exact one-product price answer, narrow grid + chat chips | Live re-verified after deploy settled |
 | 21 Dec 2026 | #6 | `a25af7a0` | Admin colours all screens (login, dashboard, tables, forms, modals), chatbot/WhatsApp floats hidden in admin, chat placeholder, brand spelling, footer copy | Admin login live-verified readable; dark-mode dashboard screenshot from owner still pending |
-| 21 Dec 2026 | #8 | (this PR) | **Bead robot logo** in chatbot launcher, header avatar and assistant message avatar (inline SVG `beadRobotSVG()` in `js/chatbot.js`, styles in `css/chatbot.css`; standalone SVG/PNG kept by owner) | Smoke-verified; parent live-check after merge; backup branch `live-working-2026-12-21-logo` to be created at merge commit |
+| 21 Dec 2026 | #8 | `1fbffb7b` | **Bead robot logo** in chatbot launcher, header avatar and assistant message avatar (inline SVG `beadRobotSVG()` in `js/chatbot.js`, styles in `css/chatbot.css`; standalone SVG/PNG kept by owner) | Live-verified launcher/header/message avatars; backup branch `live-working-2026-12-21-logo` at this commit |
+| 21 Dec 2026 | #9 | (this PR) | **Admin link removed from storefront** for safety: footer "Admin" link deleted, `robots.txt` disallows `/admin`, sitemap contains no `/admin`; admin remains reachable only by typing `/admin` directly (route unchanged, `noindex`) | Smoke-verified no storefront admin entry and `/admin` route intact; parent live-check after merge; backup branch `live-working-2026-12-21-no-admin-link` to be created at merge commit |
 
 **Latest working version (revert point):**
-branch **`live-working-2026-12-21`** → commit
-**`a25af7a0f53e3cb698ce861777db751cc52bbf37`** (PR #6 merge).
+branch **`live-working-2026-12-21-logo`** → commit
+**`1fbffb7b90a8cace38cac9e034a21e6edcdef65e`** (PR #8 merge,
+live-verified). Earlier point `live-working-2026-12-21` →
+`a25af7a0f53e3cb698ce861777db751cc52bbf37` (PR #6 merge) is retained.
 Created because the GitHub connector tools available here can create
 branches but not tags. If a tag is created later, use the same name.
-
-Docs-only merges after that point (including the PR that added this
-file) do not change site behaviour; the site code at the revert point
-and on `main` is identical unless a later code PR says otherwise in
-the table above.
+After this PR is live-verified, `live-working-2026-12-21-no-admin-link`
+at its merge commit becomes the newest point.
 
 ## 3. Architecture and file map
 
@@ -76,6 +76,7 @@ the table above.
 | `CHATBOT.md` | Chatbot reference: behaviour, config, translation/voice limits, pilot reuse, backend upgrade |
 | `PROJECT-REFERENCE.md` | **This file — read first, update with every change** |
 | `README.md` | Repo readme |
+| `robots.txt`, `sitemap.xml` | Crawler rules / sitemap — `/admin` disallowed in robots and absent from sitemap (PR #9) |
 | `supabase.sql`, `supabase/` | Database schema/migrations/functions — data changes are owner's, see §4 |
 
 ## 4. Do not touch
@@ -170,6 +171,15 @@ Full detail in `CHATBOT.md`. In short:
 - Admin is presentation-fixed for light/dark (PR #6): deep-plum
   sidebar, token surfaces/ink, readable tables/forms/modals.
   Functionality unchanged since before the redesign.
+- **No storefront admin entry (PR #9, owner request for safety):**
+  there is no Admin button/link anywhere customers can see — header,
+  mobile nav, footer and chatbot must never link or mention admin.
+  The panel is reached only by typing `/admin` directly after the
+  site address. The `/admin` route, `renderAdmin`, Auth checks and
+  `js/admin.js` are unchanged; the route stays `noindex: true`,
+  `robots.txt` disallows `/admin`, and `sitemap.xml` must not list it.
+  Hiding the link is obscurity, not security — the login/Auth check
+  is the real protection; never weaken it.
 - Chatbot and WhatsApp floats are hidden under `body.admin-view`.
 - Dark-mode dashboard verification by the owner's screenshot is still
   pending (§8). Nobody should ask for or use admin credentials to
@@ -243,17 +253,22 @@ Outstanding:
 
 ## 11. Revert guide — latest working version
 
-**Named revert point:** branch **`live-working-2026-12-21`** →
-`a25af7a0f53e3cb698ce861777db751cc52bbf37` (PR #6 merge, live-verified
-storefront + admin login, 21 Dec 2026). Standing rule: after every
+**Named revert point:** branch **`live-working-2026-12-21-logo`** →
+`1fbffb7b90a8cace38cac9e034a21e6edcdef65e` (PR #8 merge, live-verified
+bead robot chatbot, 21 Dec 2026); earlier point
+`live-working-2026-12-21` → `a25af7a0f53e3cb698ce861777db751cc52bbf37`
+(PR #6 merge) retained. After PR #9 is live-verified,
+`live-working-2026-12-21-no-admin-link` at its merge commit is newest.
+Standing rule: after every
 verified live change, create a new dated `live-working-YYYY-MM-DD`
 branch/tag at that merge commit and update this section. Never delete
 the most recent live-working point.
 
-Merge commits, newest first: PR #6 `a25af7a0`, PR #5 `3158dd9e`,
-PR #4 `c01e6781`, PR #3 `e5a5f6bb`, PR #2 `8b7e9c3b`, PR #1
-`ecee8c8`. Docs-only merges after `a25af7a0` do not change site
-behaviour and never need reverting for a site breakage.
+Merge commits, newest first: PR #8 `1fbffb7b`, PR #7 `4925caa4`
+(docs only), PR #6 `a25af7a0`, PR #5 `3158dd9e`, PR #4 `c01e6781`,
+PR #3 `e5a5f6bb`, PR #2 `8b7e9c3b`, PR #1 `ecee8c8`. Docs-only
+merges do not change site behaviour and never need reverting for a
+site breakage.
 
 ### Preferred method — revert the bad PR (safe, no history rewrite)
 
@@ -273,7 +288,7 @@ Only if the site is badly broken and a PR revert is not enough:
    above (branch page shows its head SHA).
 2. With the owner's **explicit approval** (this rewrites `main`
    history and can lose later commits — never do it silently),
-   reset `main` to `live-working-2026-12-21` (force-push), or open a
+   reset `main` to the newest live-working branch (force-push), or open a
    PR from that branch if it can fast-forward/merge cleanly.
 3. Railway redeploys. Run the §10 checklist immediately.
 4. Record what happened in §2/changelog, including any commits lost.
@@ -288,7 +303,8 @@ Only if the site is badly broken and a PR revert is not enough:
 
 ## 12. Changelog
 
-- **21 Dec 2026 — PR #8 (this PR):** bead robot logo in chatbot launcher/header/message avatar; docs updated in same PR; backup branch `live-working-2026-12-21-logo` created at merge commit after merge, revert point before this change remains `live-working-2026-12-21` (`a25af7a0`).
+- **21 Dec 2026 — PR #9 (this PR):** removed the footer Admin link (the only customer-visible admin entry; header/mobile nav/chatbot checked clean) so admin is reachable only by typing `/admin` directly; `robots.txt` now disallows `/admin`, sitemap already had no `/admin`; `/admin` route/Auth/`js/admin.js` unchanged. Backup branch `live-working-2026-12-21-no-admin-link` to be created at merge commit; revert point before this change is `live-working-2026-12-21-logo` (`1fbffb7b`).
+- **21 Dec 2026 — PR #8 `1fbffb7b`:** bead robot logo in chatbot launcher/header/message avatar, live-verified; backup branch `live-working-2026-12-21-logo` at this commit.
 
 - **21 Dec 2026 — PR #6 `a25af7a0`:** admin colours all screens,
   floats hidden in admin, chat placeholder, brand spelling, footer

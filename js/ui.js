@@ -446,7 +446,6 @@ function footerHTML() {
             <li><a href="#" onclick="navigate('checkout');return false">EasyPaisa &amp; JazzCash</a></li>
             <li><a href="${waLink()}" target="_blank" rel="noopener">WhatsApp the studio ↗</a></li>
             <li><a href="#" onclick="navigate('contact');return false">Contact Us</a></li>
-            <li><a href="#" onclick="navigate('admin');return false" style="opacity:.55;font-size:12px">Admin ↗</a></li>
           </ul>
         </nav>
       </div>
