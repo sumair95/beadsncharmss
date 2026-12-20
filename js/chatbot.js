@@ -35,6 +35,7 @@ const CHATBOT_CONFIG = {
   ],
   launcherLabel: 'Chat with us',
   proactiveDelayMs: 4500,
+  proactiveDismissMs: 7000,
 
   /* IMPORTANT — confirm with the store owner before go-live.
      No delivery-day promise is invented here. Replace these
@@ -54,6 +55,12 @@ const CHATBOT_CONFIG = {
      Supabase Edge Functions) with provider keys on the server. */
   aiEndpoint: '',
   translationEndpoint: '',
+  /* Optional future voice transcription backend for browsers
+     without speech recognition (notably iPhone Safari):
+     POST {audio, language} -> {transcript:"..."}. Must be your
+     own server-side endpoint with the provider key on the
+     server. Empty = keyboard dictation / WhatsApp voice note. */
+  transcriptionEndpoint: '',
   aiTimeoutMs: 8000
 };
 
@@ -82,7 +89,7 @@ const CHATBOT_I18N = {
     permanentBtn: 'Start booking enquiry',
     priceRange: (low, high) => 'Current prices range from ' + low + ' to ' + high + '. Here are a few pieces to start with — ask for any product by name for its exact price and stock.',
     productOne: summary => summary + ' Tap below to view it or add it to your bag.',
-    productMany: summary => 'I found these matching pieces. The first is ' + summary,
+    productMany: summary => 'Here are the matching pieces. The closest match is: ' + summary,
     thanks: 'You are very welcome. If you would like, I can help you choose a piece or prepare a custom request.',
     returns: 'For returns or exchanges, please read the Returns Policy first so the conditions are clear. If your piece arrived damaged or incorrect, message us on WhatsApp with your order number and a photo.',
     returnsBtn: 'Returns policy',
@@ -93,6 +100,14 @@ const CHATBOT_I18N = {
     sendWhatsApp: 'Send request on WhatsApp',
     inStock: 'in stock', soldOut: 'currently sold out',
     productSummary: (name, now, was, percent, stock) => name + ' is ' + now + (was ? ' (was ' + was + ', ' + percent + '% off)' : '') + ' and is ' + stock + '.',
+    voiceListening: 'Listening… speak now. Tap the mic again to stop.',
+    voiceUnsupported: 'Voice typing is not supported in this browser, so I cannot listen here. You can tap the microphone on your phone keyboard inside the message box to dictate, or send us a WhatsApp voice note instead.',
+    voiceWhatsAppBtn: 'Send a WhatsApp voice note',
+    voiceDenied: 'Microphone permission was blocked. Please allow microphone access for this site in your browser settings, then tap the mic again — or type your question, or send us a WhatsApp voice note.',
+    voiceNoSpeech: 'I did not hear anything. Please tap the mic and speak a little closer to the phone, or type your question.',
+    voiceAudio: 'I could not access the microphone on this device. Please type your question, or send us a WhatsApp voice note.',
+    voiceNetwork: 'Voice recognition needs an internet connection and it seems to have dropped. Please check your connection and try again, or type your question.',
+    voiceError: 'Voice typing stopped unexpectedly. Please try again, or type your question.',
     languageChanged: 'Language changed to English. How can I help?'
   },
   ur: {
@@ -130,6 +145,14 @@ const CHATBOT_I18N = {
     sendWhatsApp: 'واٹس ایپ پر درخواست بھیجیں',
     inStock: 'اسٹاک میں ہے', soldOut: 'اس وقت ختم ہو چکی ہے',
     productSummary: (name, now, was, percent, stock) => name + ' کی قیمت ' + now + ' ہے' + (was ? ' (پہلے ' + was + '، ' + percent + ' فیصد رعایت)' : '') + ' اور یہ ' + stock + '۔',
+    voiceListening: 'سن رہا ہوں… اب بولیں۔ روکنے کے لیے مائیک دوبارہ دبائیں۔',
+    voiceUnsupported: 'اس براؤزر میں آواز سے لکھنا دستیاب نہیں، اس لیے میں یہاں سن نہیں سکتا۔ آپ پیغام والے خانے میں اپنے فون کی بورڈ کا مائیک دبا کر بول سکتے ہیں، یا ہمیں واٹس ایپ پر وائس نوٹ بھیج سکتے ہیں۔',
+    voiceWhatsAppBtn: 'واٹس ایپ وائس نوٹ بھیجیں',
+    voiceDenied: 'مائیکروفون کی اجازت روک دی گئی ہے۔ براہ کرم براؤزر کی سیٹنگز میں اس سائٹ کے لیے مائیکروفون کی اجازت دیں، پھر مائیک دوبارہ دبائیں — یا اپنا سوال لکھیں، یا واٹس ایپ وائس نوٹ بھیجیں۔',
+    voiceNoSpeech: 'مجھے کچھ سنائی نہیں دیا۔ براہ کرم مائیک دبا کر فون کے قریب بولیں، یا اپنا سوال لکھیں۔',
+    voiceAudio: 'اس ڈیوائس پر مائیکروفون تک رسائی نہیں ہو سکی۔ براہ کرم اپنا سوال لکھیں، یا واٹس ایپ وائس نوٹ بھیجیں۔',
+    voiceNetwork: 'آواز کی شناخت کے لیے انٹرنیٹ چاہیے اور لگتا ہے کنکشن ختم ہو گیا ہے۔ براہ کرم کنکشن دیکھ کر دوبارہ کوشش کریں، یا اپنا سوال لکھیں۔',
+    voiceError: 'آواز سے لکھنا اچانک رک گیا۔ براہ کرم دوبارہ کوشش کریں، یا اپنا سوال لکھیں۔',
     languageChanged: 'زبان اردو میں تبدیل ہو گئی ہے۔ میں کس طرح مدد کروں؟'
   },
   roman: {
@@ -167,6 +190,14 @@ const CHATBOT_I18N = {
     sendWhatsApp: 'WhatsApp par request bhejein',
     inStock: 'stock mein hai', soldOut: 'is waqt sold out hai',
     productSummary: (name, now, was, percent, stock) => name + ' ki price ' + now + ' hai' + (was ? ' (pehle ' + was + ', ' + percent + '% off)' : '') + ' aur ye ' + stock + '.',
+    voiceListening: 'Sun raha hoon… ab bolein. Rokne ke liye mic dobara dabayein.',
+    voiceUnsupported: 'Is browser mein voice typing supported nahi hai, is liye main yahan sun nahi sakta. Aap message box mein apne phone keyboard ka mic daba kar bol sakte hain, ya humein WhatsApp voice note bhej sakte hain.',
+    voiceWhatsAppBtn: 'WhatsApp voice note bhejein',
+    voiceDenied: 'Microphone ki permission block ho gayi hai. Barah-e-karam browser settings mein is site ke liye microphone allow karein, phir mic dobara dabayein — ya apna sawal likhein, ya WhatsApp voice note bhejein.',
+    voiceNoSpeech: 'Mujhe kuch sunai nahi diya. Barah-e-karam mic daba kar phone ke qareeb bolein, ya apna sawal likhein.',
+    voiceAudio: 'Is device par microphone access nahi ho saka. Barah-e-karam apna sawal likhein, ya WhatsApp voice note bhejein.',
+    voiceNetwork: 'Voice recognition ke liye internet chahiye aur lagta hai connection drop ho gaya hai. Barah-e-karam connection check kar ke dobara try karein, ya apna sawal likhein.',
+    voiceError: 'Voice typing achanak ruk gayi. Barah-e-karam dobara try karein, ya apna sawal likhein.',
     languageChanged: 'Language Roman Urdu mein change ho gayi hai. Main kis tarah madad karoon?'
   }
 };
@@ -380,7 +411,20 @@ function chatProductSummary(product, lang) {
     inStock ? t.inStock : t.soldOut
   );
 }
+function chatExactProduct(text) {
+  const queryWords = new Set(text.split(' ').filter(Boolean));
+  const exact = chatProducts().filter(product => {
+    const name = chatNormalise(product.name);
+    if (!name) return false;
+    if (text === name || text.includes(name)) return true;
+    const nameWords = name.split(' ').filter(word => word.length > 2);
+    return nameWords.length >= 2 && nameWords.every(word => queryWords.has(word));
+  });
+  return exact.length === 1 ? exact[0] : null;
+}
 function chatFindProducts(text, limit) {
+  const exact = chatExactProduct(text);
+  if (exact) return [exact];
   const products = chatProducts();
   const stop = new Set(['the', 'a', 'an', 'i', 'me', 'my', 'show', 'want', 'looking', 'for', 'price', 'kitna', 'hai', 'please', 'product', 'products', 'item', 'items', 'buy', 'order', 'قیمت', 'کیا', 'ہے']);
   const words = text.split(' ').filter(word => word.length > 2 && !stop.has(word));
@@ -390,7 +434,9 @@ function chatFindProducts(text, limit) {
       Array.isArray(product.tags) ? product.tags.join(' ') : (product.tags || '')
     ].join(' '));
     let score = 0;
-    if (text && haystack.includes(text)) score += 20;
+    const nameNorm = chatNormalise(product.name);
+    if (text && nameNorm && text.includes(nameNorm)) score += 100;
+    else if (text && haystack.includes(text)) score += 20;
     words.forEach(word => {
       if (haystack.split(' ').includes(word)) score += 4;
       else if (haystack.includes(word)) score += 2;
@@ -399,6 +445,7 @@ function chatFindProducts(text, limit) {
     return { product, score };
   }).filter(item => item.score >= 4)
     .sort((a, b) => b.score - a.score || chatSalePrice(a.product) - chatSalePrice(b.product))
+    .filter((item, index, items) => index === 0 || item.score >= items[0].score * 0.6)
     .slice(0, limit || 4).map(item => item.product);
 }
 function chatCategoryMatch(text) {
@@ -620,6 +667,30 @@ function chatAnswer(rawText) {
   return chatResponse(t.fallback, {
     language: lang,
     actions: [chatWhatsAppAction(t.whatsappBtn, ownerMsg)]
+  });
+}
+
+/* Voice input. Speech recognition is a browser feature:
+   Android/desktop Chrome support it; iPhone Safari does not.
+   Unsupported browsers get an honest explanation plus working
+   alternatives — never a missing or silently dead mic button. */
+function chatVoiceErrorMessage(code, lang) {
+  const t = chatT(lang || _chatLanguage);
+  if (code === 'not-allowed' || code === 'service-not-allowed') return t.voiceDenied;
+  if (code === 'no-speech') return t.voiceNoSpeech;
+  if (code === 'audio-capture') return t.voiceAudio;
+  if (code === 'network') return t.voiceNetwork;
+  if (code === 'language-not-supported') return t.voiceUnsupported;
+  return t.voiceError;
+}
+function chatVoiceUnsupportedResponse(lang) {
+  const language = lang || _chatLanguage;
+  const t = chatT(language);
+  const msg = 'Assalamualaikum ' + CHATBOT_CONFIG.businessName +
+    ', I would like to send a voice note.\nCustomer language: ' + chatLangName(language);
+  return chatResponse(t.voiceUnsupported, {
+    language: language,
+    actions: [chatWhatsAppAction(t.voiceWhatsAppBtn, msg)]
   });
 }
 
@@ -912,7 +983,7 @@ function initChatbot() {
       '<form class="bnc-chat-form" id="bncChatForm">' +
         '<label class="sr-only" for="bncChatInput">Type your message</label>' +
         '<textarea id="bncChatInput" rows="1" maxlength="600" placeholder="Ask in English, اردو or Roman Urdu…" autocomplete="off"></textarea>' +
-        '<button type="button" class="bnc-chat-mic" id="bncChatMic" aria-label="Speak your message" hidden>' +
+        '<button type="button" class="bnc-chat-mic" id="bncChatMic" aria-label="Speak your message" aria-pressed="false">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>' +
         '</button>' +
         '<button type="submit" class="bnc-chat-send" id="bncChatSend" aria-label="Send message">' +
@@ -933,12 +1004,18 @@ function initChatbot() {
 
   launcher.addEventListener('click', chatOpen);
   document.getElementById('bncChatClose').addEventListener('click', chatClose);
-  document.getElementById('bncChatNudgeClose').addEventListener('click', () => {
+  let nudgeTimer = null;
+  const dismissNudge = () => {
     nudge.hidden = true;
+    if (nudgeTimer) { clearTimeout(nudgeTimer); nudgeTimer = null; }
     const unread = launcher.querySelector('.bnc-chat-unread');
     if (unread) unread.hidden = true;
+    try { sessionStorage.setItem('bnc_chat_nudge_dismissed', '1'); } catch (_) { /* ignore */ }
     chatStore();
-  });
+  };
+  document.getElementById('bncChatNudgeClose').addEventListener('click', dismissNudge);
+  window.addEventListener('scroll', () => { if (!nudge.hidden) dismissNudge(); },
+    { passive: true });
   nudge.addEventListener('click', event => {
     if (!event.target.closest('button')) chatOpen();
   });
@@ -1013,29 +1090,102 @@ function initChatbot() {
     input.style.height = Math.min(input.scrollHeight, 110) + 'px';
   });
 
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SpeechRecognition = (typeof window !== 'undefined')
+    ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
   const mic = document.getElementById('bncChatMic');
-  if (SpeechRecognition && mic) {
+  let recognition = null;
+  let listening = false;
+  let finalTranscript = '';
+  let voiceErrorShown = false;
+  let voiceRetriedLang = false;
+  function setListeningUI(on) {
+    listening = on;
+    if (!mic) return;
+    mic.classList.toggle('listening', on);
+    mic.setAttribute('aria-pressed', String(on));
+    mic.setAttribute('aria-label', on ? chatT(_chatLanguage).voiceListening : 'Speak your message');
+    input.placeholder = on ? chatT(_chatLanguage).voiceListening
+      : 'Ask in English, \u0627\u0631\u062f\u0648 or Roman Urdu\u2026';
+  }
+  function stopVoice(submitHeard) {
+    if (recognition) {
+      try { recognition.stop(); } catch (_) { /* already stopped */ }
+    }
+    if (!submitHeard) finalTranscript = '';
+  }
+  if (mic) {
     mic.hidden = false;
     mic.addEventListener('click', () => {
-      const recognition = new SpeechRecognition();
+      if (listening) { stopVoice(true); return; }
+      if (!SpeechRecognition) {
+        chatPush('assistant', chatVoiceUnsupportedResponse(_chatLanguage));
+        return;
+      }
       const language = CHATBOT_CONFIG.supportedLanguages.find(l => l.code === _chatLanguage);
-      recognition.lang = language ? language.speech : 'en-PK';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      mic.classList.add('listening');
-      mic.setAttribute('aria-label', 'Listening… speak now');
-      recognition.onresult = event => {
-        const transcript = event.results && event.results[0] && event.results[0][0]
-          ? event.results[0][0].transcript : '';
-        if (transcript) { input.value = transcript; chatSubmit(transcript); }
+      finalTranscript = '';
+      voiceErrorShown = false;
+      voiceRetriedLang = false;
+      const startRecognition = langTag => {
+        recognition = new SpeechRecognition();
+        recognition.lang = langTag;
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = event => {
+          let interim = '';
+          for (let i = event.resultIndex || 0; i < event.results.length; i++) {
+            const result = event.results[i];
+            const transcript = result && result[0] ? result[0].transcript : '';
+            if (result && result.isFinal) finalTranscript += transcript;
+            else interim += transcript;
+          }
+          input.value = (finalTranscript + interim).trim();
+          input.style.height = 'auto';
+          input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+        };
+        recognition.onerror = event => {
+          const code = event && event.error ? event.error : 'unknown';
+          if (code === 'aborted') return;
+          if (code === 'language-not-supported' && !voiceRetriedLang) {
+            voiceRetriedLang = true;
+            try { startRecognition(_chatLanguage === 'en' ? 'en-US' : 'ur-PK'); return; }
+            catch (_) { /* fall through to message */ }
+          }
+          voiceErrorShown = true;
+          setListeningUI(false);
+          const t = chatT(_chatLanguage);
+          const actions = (code === 'not-allowed' || code === 'service-not-allowed' ||
+            code === 'audio-capture' || code === 'language-not-supported')
+            ? [chatWhatsAppAction(t.voiceWhatsAppBtn,
+                'Assalamualaikum ' + CHATBOT_CONFIG.businessName +
+                ', I would like to send a voice note.\nCustomer language: ' + chatLangName(_chatLanguage))]
+            : [];
+          chatPush('assistant', chatResponse(chatVoiceErrorMessage(code, _chatLanguage),
+            { language: _chatLanguage, actions: actions }));
+        };
+        recognition.onend = () => {
+          const heard = finalTranscript.trim();
+          finalTranscript = '';
+          setListeningUI(false);
+          recognition = null;
+          if (heard && !voiceErrorShown) {
+            input.value = '';
+            input.style.height = '';
+            chatSubmit(heard);
+          } else if (!voiceErrorShown) {
+            input.focus();
+          }
+        };
+        setListeningUI(true);
+        recognition.start();
       };
-      recognition.onend = () => {
-        mic.classList.remove('listening');
-        mic.setAttribute('aria-label', 'Speak your message');
-      };
-      recognition.onerror = recognition.onend;
-      try { recognition.start(); } catch (_) { recognition.onend(); }
+      try {
+        startRecognition(language ? language.speech : 'en-PK');
+      } catch (_) {
+        setListeningUI(false);
+        chatPush('assistant', chatResponse(chatVoiceErrorMessage('unknown', _chatLanguage),
+          { language: _chatLanguage }));
+      }
     });
   }
 
@@ -1085,8 +1235,14 @@ function initChatbot() {
   });
 
   if (restored) chatRender();
-  if (!restored && !_chatOpened) {
-    setTimeout(() => { if (panel.hidden) nudge.hidden = false; }, CHATBOT_CONFIG.proactiveDelayMs);
+  let nudgeDismissed = false;
+  try { nudgeDismissed = sessionStorage.getItem('bnc_chat_nudge_dismissed') === '1'; } catch (_) { /* ignore */ }
+  if (!restored && !_chatOpened && !nudgeDismissed) {
+    setTimeout(() => {
+      if (!panel.hidden) return;
+      nudge.hidden = false;
+      nudgeTimer = setTimeout(dismissNudge, CHATBOT_CONFIG.proactiveDismissMs || 7000);
+    }, CHATBOT_CONFIG.proactiveDelayMs);
   } else {
     const unread = launcher.querySelector('.bnc-chat-unread');
     if (unread) unread.hidden = true;
@@ -1108,6 +1264,10 @@ const BNCChatbot = {
   setLanguage: chatSetLanguage,
   getLanguage: function () { return _chatLanguage; },
   translateLocal: chatTranslateLocal,
+  findProducts: chatFindProducts,
+  exactProduct: chatExactProduct,
+  voiceErrorMessage: chatVoiceErrorMessage,
+  voiceUnsupportedResponse: chatVoiceUnsupportedResponse,
   translateText: chatTranslateText,
   ownerSummary: chatOwnerSummary,
   reset: function () { _chatFlow = null; _chatMessages = []; _chatLastUserText = ''; _chatLanguage = CHATBOT_CONFIG.defaultLanguage || 'en'; },
