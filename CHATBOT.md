@@ -1,9 +1,17 @@
 # Beads N Charmss Chatbot — Reference Guide
 
-**Status: built and preview-ready. Nothing has been pushed to GitHub and
-nothing is live.** The chatbot is integrated into the clean exact-match
-redesign (the version awaiting your approval), so it will go live together
-with that redesign when you approve the push.
+> **Read `PROJECT-REFERENCE.md` first** — it is the single authoritative
+> project reference (live version, do-not-touch list, change process,
+> revert guide). This file is the chatbot detail beneath it.
+>
+> **Status: LIVE since 21 Dec 2026.** Pushed with the exact-match
+> redesign in PR #4 (merge `c01e6781`), voice/minor fixes in PR #5
+> (`3158dd9e`), admin float-hiding in PR #6 (`a25af7a0`). Latest
+> working revert point: branch `live-working-2026-12-21` →
+> `a25af7a0`. Live-verified: English/Roman Urdu price and delivery
+> answers, mic blocked-permission explanation with WhatsApp voice-note
+> option. Sister's price/stock/delivery/discount confirmations still
+> outstanding — see `PROJECT-REFERENCE.md` §8.
 
 **Preview:** `beads-n-charmss-redesign-exact-preview/beads-n-charmss-preview.html`
 — open it, then tap **“Chat with us”** at the bottom-right.
@@ -296,7 +304,10 @@ output). All JavaScript passes `node --check`, including every script
 block in the rebuilt preview. Not yet verified: a real-browser render and
 voice input on a physical phone — please try those in the preview.
 
-## 10. Go-live steps (when you approve)
+## 10. Go-live steps — done 21 Dec 2026 (kept as record)
+
+Steps 3–5 below were completed 21 Dec 2026 (PR #4, live-checked).
+Steps 1–2 and 6 remain outstanding; see `PROJECT-REFERENCE.md` §8.
 
 1. **Confirm with your sister first:** product prices, stock, delivery
    charges and the real delivery timeline. Update
@@ -311,8 +322,6 @@ voice input on a physical phone — please try those in the preview.
    chat button, one question in each language, a custom request through
    to the WhatsApp link, and that the WhatsApp float does not overlap.
 6. Only then announce the chatbot to customers.
-
-Until step 3 is approved, nothing is pushed and the live site is unchanged.
 
 ## 11. Update — 21 Dec 2026: voice fix and minor live fixes
 

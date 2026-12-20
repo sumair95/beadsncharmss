@@ -1,3 +1,16 @@
+# Beads N Charmss Redesign — History and Decisions
+
+> **Read `PROJECT-REFERENCE.md` first** — it is the single authoritative
+> project reference (live version, do-not-touch list, design rules,
+> change process, revert guide). This file is the redesign history
+> beneath it.
+>
+> **Status: LIVE since 21 Dec 2026.** The exact-match redesign (v4
+> below) plus chatbot went live in PR #4 (merge `c01e6781`), followed
+> by PR #5 (`3158dd9e`, voice + Our Story colours) and PR #6
+> (`a25af7a0`, admin colours). Latest working revert point: branch
+> `live-working-2026-12-21` → `a25af7a0`. Sections below are kept as
+> the historical record, including superseded v2.
 
 ---
 
