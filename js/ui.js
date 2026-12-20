@@ -1,24 +1,95 @@
 // ============================================================
-//  BEADS N CHARMS — UI Layer
-//  Cart drawer, toast, search, nav, product cards
+//  BEADS N CHARMS — UI Layer (redesign-exact, 1 Dec 2026)
+//  Cart drawer, toast, search, nav, product cards.
+//  Presentation is the 30 Nov preview verbatim: same markup, same
+//  classes, same copy. Only the data is live (Supabase catalogue,
+//  localStorage cart, DB-validated discount codes).
 // ============================================================
 
-// ── Toast ─────────────────────────────────────────────────────
+// ── Toast (preview API) ───────────────────────────────────────
 let _toastTimer;
-function toast(msg, type = 'dark') {
+function toast(msg, withBag) {
   const t = document.getElementById('toast');
   if (!t) return;
-  t.textContent = msg;
-  t.className = 'toast show toast-' + type;
+  t.innerHTML = esc(msg) + (withBag ? ' <button type="button" id="toastBag">View Bag</button>' : '');
+  t.classList.add('on');
+  const b = document.getElementById('toastBag');
+  if (b) b.addEventListener('click', () => { t.classList.remove('on'); openCart(); });
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  _toastTimer = setTimeout(() => t.classList.remove('on'), 3400);
 }
 
-// ── Bead art (redesign-v2) ──────────────────────────────────────
-// Art-directed product imagery for a catalogue with no photography.
-// Deterministic SVG per product — a strand of beads in the category
-// palette with a charm drawn from the product name/tags. No emoji,
-// no invented photos. If a real image_url exists it wins.
+// ── Preview artwork ───────────────────────────────────────────
+// Watercolour illustrations from the redesigned-store preview
+// (js/artwork-a.js + js/artwork-b.js). A real image_url uploaded in
+// Supabase always wins; artwork is the stand-in until real product
+// photography exists. Bead-art SVG survives only as a last resort
+// for products the preview never drew (e.g. a future admin addition).
+function _normName(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+const ARTWORK_BY_PRODUCT = {
+  'pearl-beaded-bracelet': 'pearl-beaded-bracelet',
+  'moon-star-charm-set': 'moon-star-charm-set',
+  'permanent-gold-bracelet': 'permanent-gold-bracelet',
+  'butterfly-keychain': 'butterfly-keychain',
+  'crystal-drop-earrings': 'crystal-drop-earrings',
+  'layered-chain-necklace': 'layered-chain-necklace',
+  'strawberry-phone-charm': 'strawberry-phone-charm',
+  'beaded-friendship-bracelet': 'beaded-friendship-bracelet'
+};
+const ARTWORK_BY_CATEGORY = {
+  'bracelets': 'pearl-beaded-bracelet',
+  'necklaces': 'layered-chain-necklace',
+  'earrings': 'crystal-drop-earrings',
+  'charms': 'moon-star-charm-set',
+  'charms-phone': 'moon-star-charm-set',
+  'keychains': 'butterfly-keychain',
+  'permanent': 'permanent-gold-bracelet'
+};
+function artworkForProduct(p) {
+  if (typeof ARTWORK === 'undefined') return null;
+  const key = ARTWORK_BY_PRODUCT[_normName(p.name)];
+  return (key && ARTWORK[key]) || ARTWORK[ARTWORK_BY_CATEGORY[p.category_id]] || null;
+}
+function artworkForCategory(catId) {
+  if (typeof ARTWORK === 'undefined') return null;
+  const key = ARTWORK_BY_CATEGORY[catId];
+  return (key && ARTWORK[key]) || null;
+}
+function productArtHTML(p, label) {
+  const alt = esc(label || p.name);
+  if (p.image_url) {
+    return `<img src="${p.image_url}" alt="${alt}" loading="lazy" onerror="artFallback(this,'${p.id}')">`;
+  }
+  const art = artworkForProduct(p);
+  if (art) return `<img src="${art}" alt="${alt}" loading="lazy" onerror="artFallback(this,'${p.id}')">`;
+  return beadArtSVG(p, label);
+}
+function beadThumbHTML(p) {
+  if (p.image_url) return `<img src="${p.image_url}" alt="" loading="lazy" onerror="artFallback(this,'${p.id}')">`;
+  const art = artworkForProduct(p);
+  if (art) return `<img src="${art}" alt="" loading="lazy" onerror="artFallback(this,'${p.id}')">`;
+  return beadArtSVG(p);
+}
+function categoryArtHTML(c, rep) {
+  const art = artworkForCategory(c.id) || (rep && artworkForProduct(rep));
+  if (art) return `<img src="${art}" alt="Illustration for the ${esc(c.name)} category" loading="lazy" />`;
+  return rep ? beadArtSVG(rep, c.name) : '';
+}
+// Step down the fallback chain when an <img> fails to load.
+function artFallback(el, id) {
+  const p = DB.getProd(id);
+  if (!p || !el || !el.parentNode) return;
+  const art = artworkForProduct(p);
+  if (el.src && art && !el.src.startsWith('data:image')) {
+    el.src = art; return;
+  }
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'width:100%;height:100%';
+  wrap.innerHTML = beadArtSVG(p);
+  el.parentNode.replaceChild(wrap, el);
+}
+
+// ── Bead art (last-resort fallback only — see above) ──────────
 const BEAD_PALETTES = {
   bracelets:   ['#e9ddf7', '#c9a7e8', '#7440b8', '#f2b04e'],
   necklaces:   ['#fdf0da', '#e8c97a', '#b96f00', '#7440b8'],
@@ -28,9 +99,7 @@ const BEAD_PALETTES = {
   permanent:   ['#fdf0da', '#e8c97a', '#b96f00', '#f7e7b0'],
   charms:      ['#e9ddf7', '#b794e6', '#7440b8', '#f276a4']
 };
-function beadPalette(p) {
-  return BEAD_PALETTES[p.category_id] || BEAD_PALETTES.charms;
-}
+function beadPalette(p) { return BEAD_PALETTES[p.category_id] || BEAD_PALETTES.charms; }
 function beadCharmKind(p) {
   const hay = ((p.name || '') + ' ' + (p.tags || []).join(' ')).toLowerCase();
   if (hay.includes('moon')) return 'moon';
@@ -58,7 +127,6 @@ function beadCharmSVG(kind, c1, c2) {
     default: return `<circle cx="200" cy="168" r="34" fill="${c2}"/><circle cx="200" cy="168" r="34" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/><circle cx="188" cy="156" r="8" fill="#fff" opacity=".8"/>`;
   }
 }
-// Strand of beads along a gentle curve, charm in the middle.
 function beadArtSVG(p, label) {
   const pal = beadPalette(p);
   const kind = beadCharmKind(p);
@@ -82,156 +150,211 @@ function beadArtSVG(p, label) {
     ${beads.join('')}
   </svg>`;
 }
-// Product visual: real photo wins, otherwise bead art (never emoji).
-function artFallback(el, id) {
-  const p = DB.getProd(id);
-  if (!p || !el || !el.parentNode) return;
-  const wrap = document.createElement('div');
-  wrap.style.cssText = 'width:100%;height:100%';
-  wrap.innerHTML = beadArtSVG(p);
-  el.parentNode.replaceChild(wrap, el);
-}
-function productArtHTML(p, label) {
-  if (p.image_url) {
-    return `<img src="${p.image_url}" alt="${esc(label || p.name)}" style="width:100%;height:100%;object-fit:cover" onerror="artFallback(this,'${p.id}')">`;
+
+// ── Cart ──────────────────────────────────────────────────────
+// Discount state lives here so the bag drawer and checkout share it.
+let _discountData = null;   // { code, amount, type } | null
+let _promoMsg = '', _promoOk = false;
+
+function cartTotals() {
+  const sub = Cart.total();
+  let discount = 0, delivery = 0;
+  if (_discountData) {
+    if (_discountData.type === 'free_delivery') delivery = 0;
+    else discount = _discountData.amount || 0;
   }
-  return beadArtSVG(p, label);
-}
-function beadThumbHTML(p, size) {
-  if (p.image_url) return `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;border-radius:10px" alt="">`;
-  return `<span style="display:block;width:100%;height:100%;border-radius:10px;overflow:hidden">${beadArtSVG(p)}</span>`;
+  const afterDisc = sub - discount;
+  if (Cart.count() > 0) {
+    delivery = (_discountData && _discountData.type === 'free_delivery') ? 0 : (afterDisc >= CONFIG.FREE_DELIVERY_THRESHOLD ? 0 : CONFIG.DELIVERY_FEE);
+  }
+  return { sub, discount, delivery, total: Math.max(0, afterDisc + delivery), afterDisc };
 }
 
-// ── Cart UI ───────────────────────────────────────────────────
+// Validate a code against the live discount_codes table and apply it.
+async function applyPromoCode(code) {
+  const v = String(code || '').trim().toUpperCase();
+  if (!v) { _discountData = null; _promoMsg = ''; _promoOk = false; return { valid: false }; }
+  const result = await DB.validateDiscount(v, Cart.total());
+  if (!result.valid) { _discountData = null; _promoMsg = result.msg; _promoOk = false; return result; }
+  // FREESHIP means free delivery, not a price cut: store amount 0 so the
+  // total is never reduced twice (once by discount, once by free delivery).
+  _discountData = { code: v, amount: result.type === 'free_delivery' ? 0 : result.discount, type: result.type };
+  _promoMsg = result.msg;
+  _promoOk = true;
+  return result;
+}
+
 function addToCart(id, variant = null) {
   const p = DB.getProd(id);
   if (!p || !p.in_stock) return;
-  if (p.stock_qty <= 0) { toast('Sorry, this item is out of stock', 'err'); return; }
+  if (p.stock_qty <= 0) { toast('Sorry, this item is out of stock'); return; }
   Cart.add(id, variant);
-  toast(p.name + ' added to your bag');
+  toast(p.name + ' added to your bag', true);
   openCart();
 }
 
 function refreshCartUI() {
   const count = Cart.count();
-  // Header badge is #cartCount in navHTML (v2). The legacy #cartPip no longer
-  // exists, so updating only it left the badge stuck at hidden "0" while the
-  // drawer showed the real cart. Update both, and toggle [hidden] explicitly
-  // (CSS .cart-count[hidden]{display:none} guards the inline-flex display).
   const badge = document.getElementById('cartCount');
   if (badge) { badge.textContent = count; badge.hidden = count <= 0; }
-  const pip = document.getElementById('cartPip');
-  if (pip) { pip.textContent = count; pip.className = 'cart-pip' + (count > 0 ? ' show' : ''); }
   renderCartDrawer();
 }
 
+// Preview cart drawer markup, live data.
 function renderCartDrawer() {
   const body = document.getElementById('cartBody');
-  const ftr  = document.getElementById('cartFtr');
+  const foot = document.getElementById('cartFoot');
   if (!body) return;
-
-  const items = Cart.get();
-  if (!items.length) {
-    body.innerHTML = `<div class="cart-empty-state">
-      <div style="margin-bottom:12px;color:var(--grape-ink)"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h15l-1.5 9.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5L4.5 4H2"/><circle cx="9" cy="21" r="1.4"/><circle cx="17" cy="21" r="1.4"/></svg></div>
-      <p style="color:var(--lt);margin-bottom:20px">Your cart is empty</p>
-      <button class="btn-fill btn-sm" onclick="closeCart();navigate('shop')" style="border-radius:50px">Browse Shop</button>
-    </div>`;
-    if (ftr) ftr.innerHTML = '';
+  const n = Cart.count();
+  const t = cartTotals();
+  const cc = document.getElementById('cartHeadCount');
+  if (cc) cc.textContent = n ? '(' + n + (n === 1 ? ' item' : ' items') + ')' : '';
+  if (n === 0) {
+    body.innerHTML = '<div class="cart-empty"><b>Your bag is empty</b>Beautiful things are waiting. Start with the featured pieces.<div style="margin-top:18px"><a class="btn btn-primary btn-sm" href="#" onclick="closeDrawers();navigate(\'shop\');return false">Browse the collection</a></div></div>';
+    if (foot) foot.innerHTML = '';
     return;
   }
-
-  body.innerHTML = items.map(item => {
+  const remaining = Math.max(0, CONFIG.FREE_DELIVERY_THRESHOLD - t.afterDisc);
+  const pct = Math.min(100, Math.round(t.afterDisc / CONFIG.FREE_DELIVERY_THRESHOLD * 100));
+  const items = Cart.get().map(item => {
     const p = DB.getProd(item.id);
     if (!p) return '';
     const sp = Cart.salePrice(p);
-    const img = p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;border-radius:12px" onerror="artFallback(this,'${p.id}')">` : '';
-    return `<div class="cart-item">
-      <div class="ci-thumb" style="background:${p.color};overflow:hidden">
-        ${img || beadArtSVG(p)}
-      </div>
-      <div class="ci-info">
-        <div class="ci-name">${esc(p.name)}</div>
-        ${item.variant ? `<div style="font-size:11px;color:var(--lt);margin-bottom:4px">${esc(item.variant)}</div>` : ''}
-        <div class="ci-price">${formatPKR(sp)}</div>
-        <div class="ci-qty">
-          <button class="qty-btn" onclick="Cart.setQty('${item.key}',${item.qty - 1})">−</button>
-          <span class="qty-val">${item.qty}</span>
-          <button class="qty-btn" onclick="Cart.setQty('${item.key}',${item.qty + 1})">+</button>
-        </div>
-      </div>
-      <span class="ci-del" onclick="Cart.remove('${item.key}')">✕</span>
-    </div>`;
+    return '<div class="cart-item">' +
+      beadThumbHTML(p) +
+      '<div><div class="n">' + esc(p.name) + '</div><div class="u">' + formatPKR(sp) + ' each</div>' +
+      '<div class="row"><span class="qty sm"><button type="button" onclick="Cart.setQty(\'' + item.key + '\',' + (item.qty - 1) + ')" aria-label="Decrease quantity of ' + esc(p.name) + '">−</button><output>' + item.qty + '</output><button type="button" onclick="Cart.setQty(\'' + item.key + '\',' + (item.qty + 1) + ')" aria-label="Increase quantity of ' + esc(p.name) + '">+</button></span>' +
+      '<button class="rm" type="button" onclick="Cart.remove(\'' + item.key + '\')">Remove</button></div></div>' +
+      '<div class="line-total">' + formatPKR(sp * item.qty) + '</div></div>';
   }).join('');
-
-  const sub = Cart.total();
-  const del = sub >= CONFIG.FREE_DELIVERY_THRESHOLD ? 0 : CONFIG.DELIVERY_FEE;
-  const remaining = Math.max(0, CONFIG.FREE_DELIVERY_THRESHOLD - sub);
-  const fdPct = Math.min(100, Math.round(sub / CONFIG.FREE_DELIVERY_THRESHOLD * 100));
-  const fdHTML = `<div style="margin-bottom:14px"><div class="fd-text">${remaining > 0 ? `You're <strong>${formatPKR(remaining)}</strong> away from FREE delivery` : 'You unlocked FREE delivery ✓'}</div><div class="fd-progress"><span style="width:${fdPct}%"></span></div></div>`;
-  if (ftr) ftr.innerHTML = `
-    ${fdHTML}
-    <div class="cart-total-row"><span>Subtotal</span><span>${formatPKR(sub)}</span></div>
-    <div class="cart-total-row"><span>Delivery</span><span>${del === 0 ? '<span style="color:var(--green);font-weight:600">FREE</span>' : formatPKR(del)}</span></div>
-    <div class="cart-grand"><span>Total</span><span>${formatPKR(sub + del)}</span></div>
-    <p class="cart-note">PKR ${CONFIG.DELIVERY_FEE} delivery · Free above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</p>
-    <button class="btn-block btn-block-fill" onclick="closeCart();navigate('checkout')">Checkout →</button>
-    <button class="btn-block btn-block-out" onclick="closeCart();navigate('shop')">Continue Shopping</button>`;
+  body.innerHTML =
+    '<div class="ship-progress" aria-live="polite"><p>' +
+      (remaining > 0 ? 'You are <b>' + formatPKR(remaining) + '</b> away from <b>free delivery</b>' : '<b>Free delivery unlocked</b> — nice one.') +
+      '</p><div class="bar"><div class="fill" style="width:' + pct + '%"></div></div></div>' +
+    items +
+    '<div class="promo"><label class="sr-only" for="promoInput">Discount code</label>' +
+    '<input id="promoInput" placeholder="Discount code — try WELCOME10" value="' + (_discountData ? _discountData.code : '') + '" autocomplete="off" />' +
+    '<button class="btn btn-ghost btn-sm" type="button" id="promoBtn" style="min-height:44px">Apply</button></div>' +
+    '<p class="promo-msg ' + (_promoMsg ? (_promoOk ? 'ok' : 'err') : '') + '" id="promoMsg" aria-live="polite">' + esc(_promoMsg) + '</p>';
+  if (foot) foot.innerHTML =
+    '<div class="totals">' +
+      '<div class="r"><span>Subtotal</span><span>' + formatPKR(t.sub) + '</span></div>' +
+      (t.discount ? '<div class="r"><span>Discount (' + _discountData.code + ')</span><span>− ' + formatPKR(t.discount) + '</span></div>' : '') +
+      '<div class="r"><span>Delivery</span>' + (t.delivery === 0 ? '<span class="free">FREE</span>' : '<span>' + formatPKR(t.delivery) + '</span>') + '</div>' +
+      '<div class="r grand"><span>Total</span><span>' + formatPKR(t.total) + '</span></div>' +
+    '</div>' +
+    '<a class="btn btn-berry" href="#" onclick="closeDrawers();navigate(\'checkout\');return false" style="width:100%;margin-top:14px">Checkout — ' + formatPKR(t.total) + '</a>' +
+    '<p style="font-size:13px;color:var(--ink-soft);text-align:center;margin:10px 0 0">Cash on Delivery · EasyPaisa · JazzCash</p>';
+  const pb = document.getElementById('promoBtn');
+  if (pb) pb.addEventListener('click', async () => { await applyPromoCode(document.getElementById('promoInput').value); renderCartDrawer(); });
+  const pi = document.getElementById('promoInput');
+  if (pi) pi.addEventListener('keydown', async e => { if (e.key === 'Enter') { e.preventDefault(); await applyPromoCode(pi.value); renderCartDrawer(); } });
 }
 
-function openCart()  { document.getElementById('cartDrawer')?.classList.add('open'); document.getElementById('cartOverlay')?.classList.add('open'); }
-function closeCart() { document.getElementById('cartDrawer')?.classList.remove('open'); document.getElementById('cartOverlay')?.classList.remove('open'); }
+// ── Drawers (preview API) ─────────────────────────────────────
+let _lastFocus = null;
+function openDrawer(which) {
+  _lastFocus = document.activeElement;
+  document.getElementById('scrim')?.classList.add('on');
+  const d = which === 'cart' ? document.getElementById('cartDrawer') : document.getElementById('navDrawer');
+  if (!d) return;
+  d.hidden = false;
+  requestAnimationFrame(() => d.classList.add('on'));
+  const c = d.querySelector('[data-close]');
+  if (c) c.focus();
+}
+function closeDrawers() {
+  document.getElementById('scrim')?.classList.remove('on');
+  [document.getElementById('cartDrawer'), document.getElementById('navDrawer')].forEach(d => {
+    if (!d) return;
+    d.classList.remove('on');
+    setTimeout(() => { d.hidden = true; }, 260);
+  });
+  if (_lastFocus && _lastFocus.focus) _lastFocus.focus();
+}
+function openCart() { renderCartDrawer(); openDrawer('cart'); }
+function closeCart() { closeDrawers(); }
+function toggleNavDrawer(open) {
+  if (open === undefined) open = document.getElementById('navDrawer')?.hidden !== false;
+  if (open) { renderNavDrawer(); openDrawer('nav'); } else closeDrawers();
+}
 
-// ── Search ────────────────────────────────────────────────────
-function openSearch()  { document.getElementById('searchOver')?.classList.add('open'); setTimeout(() => document.getElementById('searchInput')?.focus(), 50); }
-function closeSearch() { document.getElementById('searchOver')?.classList.remove('open'); }
+// Mobile nav drawer content, live counts (preview structure).
+function renderNavDrawer() {
+  const el = document.getElementById('navDrawerBody');
+  if (!el) return;
+  const all = uniqueProds(DB.getProds());
+  const cats = DB.getCats();
+  const saleProds = all.filter(p => p.on_sale);
+  const maxOff = saleProds.length ? Math.max(...saleProds.map(p => p.sale_percent)) : 0;
+  const link = (page, data, label, cnt) =>
+    `<a href="#" onclick="closeDrawers();navigate('${page}'${data !== null ? `,'${data}'` : ''});return false">${label}${cnt !== undefined ? ` <span class="cnt">${cnt}</span>` : ''}</a>`;
+  el.innerHTML = '<nav class="mobile-nav" aria-label="Mobile">' +
+    link('shop', null, 'Shop All', all.length + (all.length === 1 ? ' piece' : ' pieces')) +
+    cats.map(c => {
+      const n = all.filter(p => p.category_id === c.id).length;
+      return n ? link('shop', c.id, esc(c.name), String(n)) : '';
+    }).join('') +
+    (saleProds.length ? link('shop', 'sale', 'Sale', 'up to ' + maxOff + '% off') : '') +
+    link('about', null, 'Our Story') +
+    link('contact', null, 'Contact') +
+    link('track', null, 'Track Order') +
+    link('faq', null, 'FAQ') +
+    '</nav>' +
+    '<p style="color:var(--ink-soft);font-size:14px;margin-top:20px">Cash on Delivery, EasyPaisa &amp; JazzCash accepted. Orders confirmed on WhatsApp.</p>';
+}
 
-function handleSearch(q) {
-  const wrap = document.getElementById('searchResultsWrap');
+// ── Search (preview overlay) ──────────────────────────────────
+function openSearch() {
+  _lastFocus = document.activeElement;
+  document.getElementById('searchPop')?.classList.add('on');
+  renderSearch('');
+  const inp = document.getElementById('searchInput');
+  if (inp) { inp.value = ''; inp.focus(); }
+}
+function closeSearch() {
+  document.getElementById('searchPop')?.classList.remove('on');
+  if (_lastFocus && _lastFocus.focus) _lastFocus.focus();
+}
+function renderSearch(q) {
+  const wrap = document.getElementById('searchResults');
   if (!wrap) return;
-  if (!q.trim()) { wrap.innerHTML = ''; return; }
-  const results = uniqueProds(DB.getProds()).filter(p => {
-    const lq = q.toLowerCase();
-    return p.name.toLowerCase().includes(lq) || (p.tags||[]).some(t => t.includes(lq)) || catName(p.category_id).toLowerCase().includes(lq);
-  }).slice(0, 7);
-
-  if (!results.length) { wrap.innerHTML = '<div class="search-results-wrap"><div class="search-empty">No results for "' + esc(q) + '"</div></div>'; return; }
-  wrap.innerHTML = '<div class="search-results-wrap">' + results.map(p => {
-    const img = p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover;border-radius:10px" onerror="artFallback(this,'${p.id}')">` : beadArtSVG(p);
-    return `<div class="sr-item" onclick="closeSearch();navigate('product','${p.id}')">
-      <div class="sr-thumb" style="background:${p.color}">${img}</div>
-      <div>
-        <div class="sr-name">${esc(p.name)}</div>
-        <div class="sr-price">${formatPKR(salePrice(p))}${p.on_sale ? ` <span style="color:var(--sale);font-size:11px">-${p.sale_percent}%</span>` : ''}</div>
-      </div>
-      ${p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 ? '<span style="font-size:10px;color:var(--sale);font-weight:700">Only ' + p.stock_qty + ' left!</span>' : ''}
-    </div>`;
-  }).join('') + '</div>';
+  let list = uniqueProds(DB.getProds());
+  if (q) {
+    const s = q.toLowerCase();
+    list = list.filter(p =>
+      p.name.toLowerCase().includes(s) ||
+      (p.tags || []).join(' ').toLowerCase().includes(s) ||
+      catName(p.category_id).toLowerCase().includes(s));
+  }
+  wrap.innerHTML =
+    (q && !list.length ? '<p style="color:var(--ink-soft)">No pieces match “' + esc(q) + '”. Try “pearl”, “charm” or “gold”.</p>' : '') +
+    list.map(p =>
+      '<a href="#" onclick="closeSearch();navigate(\'product\',\'' + p.id + '\');return false">' +
+      beadThumbHTML(p) +
+      '<span><span class="n">' + esc(p.name) + '</span><br><span style="font-size:13px;color:var(--ink-soft)">' + esc(catName(p.category_id)) + '</span></span>' +
+      '<span class="p">' + formatPKR(salePrice(p)) + '</span></a>'
+    ).join('');
 }
+function handleSearch(q) { renderSearch(q); }
 
-// ── Product card HTML ─────────────────────────────────────────
+// ── Product card (preview markup, live data) ──────────────────
 function productCardHTML(p) {
   const sp = salePrice(p);
   const priceHTML = p.on_sale
     ? `<span class="now">${formatPKR(sp)}</span><span class="was">${formatPKR(p.price)}</span>`
     : `<span class="now">${formatPKR(p.price)}</span>`;
-  const stockBadge = !p.in_stock ? '<span class="badge oos">Sold Out</span>'
-    : p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 ? `<span class="badge low">Only ${p.stock_qty} left</span>` : '';
-  const stockLine = !p.in_stock ? '<div class="pc-stock" style="color:var(--berry)">Out of stock</div>'
-    : p.stock_qty <= CONFIG.LOW_STOCK_THRESHOLD && p.stock_qty > 0 ? `<div class="pc-stock" style="color:var(--berry)">Only ${p.stock_qty} left</div>`
-    : '<div class="pc-stock" style="color:var(--mint)">In stock</div>';
-  return `<article class="card" role="article" aria-label="${esc(p.name)}">
+  return `<article class="card">
     <a class="ph" href="#" onclick="navigate('product','${p.id}');return false" aria-label="${esc(p.name)}">
       ${productArtHTML(p)}
       ${p.on_sale ? `<span class="badge sale">−${p.sale_percent}%</span>` : ''}
       ${p.featured ? '<span class="badge feat">Featured</span>' : ''}
-      ${stockBadge}
+      ${!p.in_stock ? '<span class="badge oos">Sold Out</span>' : ''}
     </a>
     <div class="body">
-      <span class="cat">${catName(p.category_id)}</span>
+      <span class="cat">${esc(catName(p.category_id))}</span>
       <a class="name" href="#" onclick="navigate('product','${p.id}');return false" style="color:inherit;text-decoration:none">${esc(p.name)}</a>
       <div class="price">${priceHTML}</div>
-      ${stockLine}
       <button class="add" type="button" onclick="event.stopPropagation();handleAddToCart('${p.id}')" ${!p.in_stock ? 'disabled' : ''} aria-label="Add ${esc(p.name)} to bag">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> ${p.in_stock ? 'Add to Bag' : 'Out of Stock'}
       </button>
@@ -250,14 +373,10 @@ function handleAddToCart(id) {
   }
 }
 
-// ── Nav HTML ──────────────────────────────────────────────────
+// ── Header (preview markup — drawers live in index.html shell) ──
 function navHTML(active = '') {
-  const cats = DB.getCats();
-  const catLink = (id, label) => `<a href="#" onclick="navigate('shop','${id}');return false" class="${active === id ? 'active' : ''}">${label}</a>`;
   return `
-  <div class="announce" id="announceBar">
-    Handmade Jewellery Pakistan · <b>Free delivery above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</b> · ${formatPKR(CONFIG.DELIVERY_FEE)} delivery nationwide
-  </div>
+  <div class="announce" role="region" aria-label="Delivery information">Handmade Jewellery Pakistan · <b>Free delivery above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)}</b> · ${formatPKR(CONFIG.DELIVERY_FEE)} delivery nationwide</div>
   <header class="site">
     <div class="wrap header-in">
       <button class="icon-btn burger" id="burgerBtn" onclick="toggleNavDrawer(true)" aria-label="Open menu" aria-haspopup="dialog">
@@ -266,136 +385,77 @@ function navHTML(active = '') {
       <a class="wordmark" href="#" onclick="navigate('home');return false" aria-label="Beads N Charmss — home">Beads <span class="amp">N</span> Charmss<small>Handmade · Pakistan</small></a>
       <nav class="main" aria-label="Primary">
         <a href="#" onclick="navigate('shop');return false">Shop All</a>
-        ${catLink('bracelets', 'Bracelets')}
-        ${catLink('necklaces', 'Necklaces')}
-        ${catLink('charms-phone', 'Phone Charms')}
-        ${catLink('permanent', 'Permanent')}
+        <a href="#" onclick="navigate('shop','bracelets');return false">Bracelets</a>
+        <a href="#" onclick="navigate('shop','necklaces');return false">Necklaces</a>
+        <a href="#" onclick="navigate('shop','charms-phone');return false">Phone Charms</a>
+        <a href="#" onclick="navigate('shop','permanent');return false">Permanent</a>
         <a href="#" onclick="navigate('shop','sale');return false" class="sale-link">Sale</a>
         <a href="#" onclick="navigate('about');return false">Our Story</a>
       </nav>
       <div class="header-actions">
-        <button class="icon-btn" onclick="openSearch()" aria-label="Search products">
+        <button class="icon-btn" id="searchBtn" onclick="openSearch()" aria-label="Search products">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
         </button>
-        <button class="icon-btn" onclick="openCart()" aria-label="Open shopping bag">
+        <button class="icon-btn" id="cartBtn" onclick="openCart()" aria-label="Open shopping bag">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h15l-1.5 9.5a2 2 0 0 1-2 1.5h-9a2 2 0 0 1-2-1.5L4.5 4H2"/><circle cx="9" cy="21" r="1.4"/><circle cx="17" cy="21" r="1.4"/></svg>
           <span class="cart-count" id="cartCount" hidden>0</span>
         </button>
       </div>
     </div>
-  </header>
-  <div class="scrim" id="navScrim" onclick="toggleNavDrawer(false)"></div>
-  <aside class="drawer left" id="navDrawer" role="dialog" aria-modal="true" aria-label="Menu" hidden>
-    <header>
-      <h2>Menu</h2>
-      <button class="icon-btn" onclick="toggleNavDrawer(false)" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    </header>
-    <div class="scroll">
-      <a class="drawer-link" href="#" onclick="toggleNavDrawer(false);navigate('shop');return false">Shop All</a>
-      ${cats.map(c => `<a class="drawer-link" href="#" onclick="toggleNavDrawer(false);navigate('shop','${c.id}');return false">${esc(c.name)}</a>`).join('')}
-      <a class="drawer-link" href="#" onclick="toggleNavDrawer(false);navigate('shop','sale');return false">Sale</a>
-      <a class="drawer-link" href="#" onclick="toggleNavDrawer(false);navigate('about');return false">Our Story</a>
-      <a class="drawer-link" href="#" onclick="toggleNavDrawer(false);navigate('contact');return false">Contact</a>
-      <a class="drawer-link" href="#" onclick="toggleNavDrawer(false);navigate('track');return false">Track Order</a>
-      <a class="drawer-link" href="#" onclick="toggleNavDrawer(false);navigate('faq');return false">FAQ</a>
-    </div>
-  </aside>`;
+  </header>`;
 }
 
-// ── Footer HTML ───────────────────────────────────────────────
+// ── Footer (preview structure; links point at the real live pages) ──
 function footerHTML() {
   const cats = DB.getCats();
+  const shopLinks = cats.map(c => `<li><a href="#" onclick="navigate('shop','${c.id}');return false">${esc(c.name)}</a></li>`).join('');
   return `<footer class="site">
-    <div class="wrap foot-in">
-      <div>
-        <a class="wordmark" href="#" onclick="navigate('home');return false">Beads <span class="amp">N</span> Charmss<small>Handmade · Pakistan</small></a>
-        <p style="color:#cdbde4;margin:14px 0 0;max-width:34em">Pinterest-inspired handmade jewellery — beaded bracelets, phone charms &amp; permanent jewellery, delivered across Pakistan with Cash on Delivery.</p>
-        <p style="color:#cdbde4;margin:10px 0 0">Free delivery above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)} · ${formatPKR(CONFIG.DELIVERY_FEE)} nationwide delivery</p>
-        <div class="socials" style="margin-top:16px">
-          <a class="social-btn" href="${igLink()}" target="_blank" rel="noopener" aria-label="Beads N Charmss on Instagram" title="Instagram">${brandIcon('instagram')}</a>
-          <a class="social-btn wa" href="${waLink()}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="WhatsApp">${brandIcon('whatsapp')}</a>
+    <div class="wrap">
+      <div class="foot-in">
+        <div>
+          <a class="wordmark" href="#" onclick="navigate('home');return false">Beads <span class="amp">N</span> Charmss<small>Handmade · Pakistan</small></a>
+          <p style="margin-top:16px">Pinterest-inspired handmade jewellery — beaded bracelets, phone charms &amp; permanent jewellery, delivered across Pakistan with Cash on Delivery.</p>
+          <p>Free delivery above ${formatPKR(CONFIG.FREE_DELIVERY_THRESHOLD)} · ${formatPKR(CONFIG.DELIVERY_FEE)} nationwide delivery</p>
+          <div class="socials" style="margin-top:16px">
+            <a class="social-btn" href="${igLink()}" target="_blank" rel="noopener" aria-label="Beads N Charmss on Instagram" title="Instagram">${brandIcon('instagram')}</a>
+            <a class="social-btn wa" href="${waLink()}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" title="WhatsApp">${brandIcon('whatsapp')}</a>
+          </div>
         </div>
+        <nav aria-label="Shop">
+          <h3>Shop</h3>
+          <ul>
+            <li><a href="#" onclick="navigate('shop');return false">Shop All</a></li>
+            ${shopLinks}
+            <li><a href="#" onclick="navigate('shop','sale');return false">Sale</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Help">
+          <h3>Help</h3>
+          <ul>
+            <li><a href="#" onclick="navigate('about');return false">Our Story</a></li>
+            <li><a href="#" onclick="navigate('faq');return false">FAQ</a></li>
+            <li><a href="#" onclick="navigate('track');return false">Track Order</a></li>
+            <li><a href="#" onclick="navigate('shipping');return false">Shipping</a></li>
+            <li><a href="#" onclick="navigate('returns');return false">Returns Policy</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Good to know">
+          <h3>Good to know</h3>
+          <ul>
+            <li><a href="#" onclick="navigate('checkout');return false">Cash on Delivery</a></li>
+            <li><a href="#" onclick="navigate('checkout');return false">EasyPaisa &amp; JazzCash</a></li>
+            <li><a href="${waLink()}" target="_blank" rel="noopener">WhatsApp the studio ↗</a></li>
+            <li><a href="#" onclick="navigate('contact');return false">Contact Us</a></li>
+            <li><a href="#" onclick="navigate('admin');return false" style="opacity:.55;font-size:12px">Admin ↗</a></li>
+          </ul>
+        </nav>
       </div>
-      <div class="footer-col">
-        <h3>Shop</h3>
-        <ul>
-          <li><a onclick="navigate('shop')" style="cursor:pointer">Shop All</a></li>
-          ${cats.map(c => `<li><a onclick="navigate('shop','${c.id}')" style="cursor:pointer">${esc(c.name)}</a></li>`).join('')}
-          <li><a onclick="navigate('shop','sale')" style="cursor:pointer">Sale</a></li>
-        </ul>
+      <div class="foot-base">
+        <span>© 2026 Beads N Charmss — Handmade in Pakistan</span>
+        <span>Product artwork is watercolour illustration created for the redesign — prices, codes and delivery terms match the live store. Real product photography will replace it.</span>
       </div>
-      <div class="footer-col">
-        <h3>Help</h3>
-        <ul>
-          <li><a onclick="navigate('about')" style="cursor:pointer">Our Story</a></li>
-          <li><a onclick="navigate('faq')" style="cursor:pointer">FAQ</a></li>
-          <li><a onclick="navigate('track')" style="cursor:pointer">Track Order</a></li>
-          <li><a onclick="navigate('shipping')" style="cursor:pointer">Shipping</a></li>
-          <li><a onclick="navigate('returns')" style="cursor:pointer">Returns Policy</a></li>
-          <li><a onclick="navigate('contact')" style="cursor:pointer">Contact Us</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h3>Good to know</h3>
-        <ul>
-          <li><a onclick="navigate('checkout')" style="cursor:pointer">Cash on Delivery</a></li>
-          <li><a onclick="navigate('checkout')" style="cursor:pointer">EasyPaisa &amp; JazzCash</a></li>
-          <li><a href="${waLink()}" target="_blank" rel="noopener">WhatsApp the studio ↗</a></li>
-          <li><a onclick="navigate('about')" style="cursor:pointer">Redesign Report</a></li>
-          <li><a onclick="navigate('admin')" style="cursor:pointer;opacity:.5;font-size:11px">Admin ↗</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="wrap foot-base">
-      <span>© 2026 Beads N Charmss — Handmade in Pakistan</span>
-      <span>Product artwork is illustrated bead art until real product photography is uploaded — prices, codes and delivery terms match the live store.</span>
     </div>
   </footer>`;
-}
-
-// ── Tagline rotator ───────────────────────────────────────────
-const TAGLINES = [
-  "Your new charm obsession ✦",
-  "Because basic isn't your vibe 💜",
-  "Made to match your aesthetic ✨",
-  "Beads n Charms: because basic is boring 📿"
-];
-let _tagIdx = 0;
-
-function startTaglineRotator() {
-  const left = document.getElementById('announceLeft');
-  const tg   = document.getElementById('announceTagline');
-  if (!left || !tg) return;
-  setTimeout(() => {
-    left.style.display = 'none';
-    tg.style.display = 'inline';
-    tg.style.opacity = '0';
-    tg.textContent = TAGLINES[_tagIdx];
-    setTimeout(() => tg.style.opacity = '1', 50);
-    setInterval(() => {
-      tg.style.opacity = '0';
-      setTimeout(() => {
-        _tagIdx = (_tagIdx + 1) % TAGLINES.length;
-        tg.textContent = TAGLINES[_tagIdx];
-        tg.style.opacity = '1';
-      }, 500);
-    }, 3000);
-  }, 3000);
-}
-
-// ── Scroll animations ─────────────────────────────────────────
-function initScrollAnimations() {
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-      if (e.isIntersecting) { e.target.style.opacity = '1'; e.target.style.transform = 'translateY(0)'; }
-    });
-  }, { threshold: 0.08 });
-  document.querySelectorAll('.card,.cat-tile,.value,.feature,.sec-head').forEach(el => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(24px)';
-    el.style.transition = 'opacity .45s ease,transform .45s ease';
-    observer.observe(el);
-  });
 }
 
 // ── Modal helpers ─────────────────────────────────────────────
@@ -426,50 +486,22 @@ function brandIcon(name, size = 18) {
 function waLink() { return 'https://wa.me/' + CONFIG.WHATSAPP_NUMBER; }
 function igLink() { return 'https://instagram.com/beads_ncharmss'; }
 
-// ── Collections dropdown ──────────────────────────────────────
-// CSS :hover alone was too fragile — the pointer briefly leaves the trigger
-// on the way to the menu and it snapped shut. JS holds it open for a grace
-// period, and click-to-toggle makes it usable on touch devices, where
-// :hover never fires at all.
-let _catCloseTimer = null;
-function initCatDropdown() {
-  const wrap = document.querySelector('.nav-cats');
-  if (!wrap) return;
-  const open  = () => { clearTimeout(_catCloseTimer); wrap.classList.add('open'); };
-  const close = () => { clearTimeout(_catCloseTimer); _catCloseTimer = setTimeout(() => wrap.classList.remove('open'), 400); };
-
-  wrap.addEventListener('mouseenter', open);
-  wrap.addEventListener('mouseleave', close);
-  wrap.addEventListener('focusin', open);
-
-  const trigger = wrap.querySelector('.nav-link');
-  if (trigger) {
-    trigger.setAttribute('aria-haspopup', 'true');
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.addEventListener('click', e => {
-      e.preventDefault(); e.stopPropagation();
-      const isOpen = wrap.classList.toggle('open');
-      clearTimeout(_catCloseTimer);
-      trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    });
-  }
-  // Choosing a category should dismiss the menu immediately.
-  wrap.querySelectorAll('.cat-item').forEach(i =>
-    i.addEventListener('click', () => wrap.classList.remove('open')));
-}
-
-// Close on outside click / Escape. Registered once.
-document.addEventListener('click', e => {
-  const wrap = document.querySelector('.nav-cats');
-  if (wrap && !wrap.contains(e.target)) wrap.classList.remove('open');
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.querySelector('.nav-cats')?.classList.remove('open');
-});
-
 // Floating WhatsApp button — the primary way customers reach a COD store here.
 function waFloatHTML() {
   return `<a class="wa-float" href="${waLink()}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">
     ${brandIcon('whatsapp', 26)}
   </a>`;
 }
+
+// ── Static shell bindings (drawers/search live in index.html, so bind once) ──
+(function bindShell() {
+  const si = document.getElementById('searchInput');
+  if (si) si.addEventListener('input', e => renderSearch(e.target.value.trim()));
+  document.getElementById('searchClose')?.addEventListener('click', closeSearch);
+  document.getElementById('searchPop')?.addEventListener('click', e => { if (e.target.closest('a')) closeSearch(); });
+  document.getElementById('scrim')?.addEventListener('click', closeDrawers);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeDrawers(); closeSearch(); }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+  });
+})();
