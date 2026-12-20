@@ -949,6 +949,31 @@ function chatOwnerHTML() {
     '<div class="bnc-owner-output" id="bncOwnerReplyOut" aria-live="polite"></div>' +
   '</section>';
 }
+function chatPlaceholderText() {
+  if (_chatLanguage === 'ur') return 'اپنا سوال لکھیں…';
+  if (_chatLanguage === 'roman') return 'Apna sawal likhein…';
+  return 'Ask a question…';
+}
+
+/* Customer floats (chat + WhatsApp) must never appear in admin.
+   The SPA router changes the path without a reload, so re-check on
+   navigation events and on DOM mutations (class toggle only when the
+   state actually changes, so the observer cannot loop). */
+function chatSyncAdminVisibility() {
+  if (typeof document === 'undefined' || !document.body) return;
+  const path = (typeof location !== 'undefined' && location.pathname) || '';
+  const inAdmin = path === '/admin' || path.indexOf('/admin/') === 0 ||
+    !!document.querySelector('.admin-layout, .admin-login-wrap');
+  if (document.body.classList.contains('admin-view') === inAdmin) return;
+  document.body.classList.toggle('admin-view', inAdmin);
+  if (inAdmin) {
+    const panel = document.getElementById('bncChatPanel');
+    const nudge = document.getElementById('bncChatNudge');
+    if (panel) panel.hidden = true;
+    if (nudge) nudge.hidden = true;
+  }
+}
+
 function initChatbot() {
   if (typeof document === 'undefined' || document.getElementById('bncChatLauncher')) return;
   const restored = chatRestore();
@@ -982,7 +1007,7 @@ function initChatbot() {
       '<div class="bnc-chat-chips" id="bncChatChips" aria-label="Suggested questions"></div>' +
       '<form class="bnc-chat-form" id="bncChatForm">' +
         '<label class="sr-only" for="bncChatInput">Type your message</label>' +
-        '<textarea id="bncChatInput" rows="1" maxlength="600" placeholder="Ask in English, اردو or Roman Urdu…" autocomplete="off"></textarea>' +
+        '<textarea id="bncChatInput" rows="1" maxlength="600" placeholder="Ask a question…" autocomplete="off"></textarea>' +
         '<button type="button" class="bnc-chat-mic" id="bncChatMic" aria-label="Speak your message" aria-pressed="false">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>' +
         '</button>' +
@@ -1000,6 +1025,7 @@ function initChatbot() {
   const nudge = document.getElementById('bncChatNudge');
   const languageSelect = document.getElementById('bncChatLanguage');
   languageSelect.value = _chatLanguage;
+  input.placeholder = chatPlaceholderText();
   document.getElementById('bncOwnerTarget').value = _chatLanguage;
 
   launcher.addEventListener('click', chatOpen);
@@ -1021,6 +1047,7 @@ function initChatbot() {
   });
   languageSelect.addEventListener('change', () => {
     chatSetLanguage(languageSelect.value);
+    input.placeholder = chatPlaceholderText();
     document.getElementById('bncOwnerTarget').value = _chatLanguage;
     chatPush('assistant', chatResponse(chatT(_chatLanguage).languageChanged, { language: _chatLanguage }));
     chatStore();
@@ -1105,7 +1132,7 @@ function initChatbot() {
     mic.setAttribute('aria-pressed', String(on));
     mic.setAttribute('aria-label', on ? chatT(_chatLanguage).voiceListening : 'Speak your message');
     input.placeholder = on ? chatT(_chatLanguage).voiceListening
-      : 'Ask in English, \u0627\u0631\u062f\u0648 or Roman Urdu\u2026';
+      : chatPlaceholderText();
   }
   function stopVoice(submitHeard) {
     if (recognition) {
@@ -1234,6 +1261,14 @@ function initChatbot() {
     }
   });
 
+  chatSyncAdminVisibility();
+  window.addEventListener('popstate', chatSyncAdminVisibility);
+  document.addEventListener('click', () => setTimeout(chatSyncAdminVisibility, 0), true);
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(chatSyncAdminVisibility)
+      .observe(document.body, { childList: true, subtree: true });
+  }
+
   if (restored) chatRender();
   let nudgeDismissed = false;
   try { nudgeDismissed = sessionStorage.getItem('bnc_chat_nudge_dismissed') === '1'; } catch (_) { /* ignore */ }
@@ -1267,6 +1302,8 @@ const BNCChatbot = {
   findProducts: chatFindProducts,
   exactProduct: chatExactProduct,
   voiceErrorMessage: chatVoiceErrorMessage,
+  placeholderText: chatPlaceholderText,
+  syncAdminVisibility: chatSyncAdminVisibility,
   voiceUnsupportedResponse: chatVoiceUnsupportedResponse,
   translateText: chatTranslateText,
   ownerSummary: chatOwnerSummary,

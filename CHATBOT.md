@@ -357,3 +357,8 @@ permission-denied message with WhatsApp alternative, and the
 unsupported-browser explanation with WhatsApp voice-note link. Still to
 verify on a real phone: Android Chrome voice, iPhone Safari fallback,
 and Urdu recognition quality.
+
+
+## Admin visibility + placeholder (21 Dec 2026)
+
+The chatbot launcher/panel/nudge and the WhatsApp float are hidden while the admin view is open (`body.admin-view`, synced in `chatSyncAdminVisibility()` on navigation/DOM changes) and return on the storefront. Chat input placeholder is short and localized ("Ask a question…" / "اپنا سوال لکھیں…" / "Apna sawal likhein…") so it no longer wraps or clips in the one-line input.

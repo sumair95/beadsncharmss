@@ -237,3 +237,8 @@ Fix, using tokens so light mode is unchanged in appearance:
 - Product grid/rail tracks are now `minmax(0,1fr)` so cards cannot
   overflow into a half-width single column around 635px; two columns
   where they fit, one full-width column at 360px and below.
+
+
+## Admin colour fix (21 Dec 2026)
+
+Admin login/dashboard were unreadable in dark mode (white/pale surfaces with pale token text, washed-out sidebar nav, low-contrast lavender buttons). Fixed systematically in `css/styles.css`: token surface + token ink for login card, stat/admin cards, tables, forms and modals (`.modal-form-inner`/`.modal-form-hdr` were previously undefined); fixed deep-plum sidebar (`#241233`) with white text at readable opacity and grape active state; admin primary buttons fixed deep plum `#45225e` with white text in both modes; inputs/placeholders/autofill tokenised. Customer chatbot and WhatsApp floats are hidden in admin via `body.admin-view`. Also: About brand spelling aligned to Beads N Charmss, footer artwork copy made customer-facing, chat placeholder shortened per language. Admin functionality, Supabase, config, policies and modals logic unchanged.

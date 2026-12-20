@@ -155,7 +155,7 @@ function renderHome() {
       <div>
         <span class="kicker">Our Story</span>
         <h2 id="storyH">From beads gifted to friends, to <em style="color:var(--grape)">forever pieces</em></h2>
-        <p>Beads N Charms began as a simple love for beaded accessories — colourful, playful, and personal. What started as handmade bracelets gifted to friends quickly grew into one of Pakistan's favourite handmade jewellery brands.</p>
+        <p>Beads N Charmss began as a simple love for beaded accessories — colourful, playful, and personal. What started as handmade bracelets gifted to friends quickly grew into one of Pakistan's favourite handmade jewellery brands.</p>
         <p>Today the range runs from delicate charms and beaded bracelets to permanent jewellery, welded right onto your wrist — shipped across Pakistan with Cash on Delivery available.</p>
         <div class="values">
           <div class="value"><b>Handcrafted</b><span>Each piece is made by hand, not mass-produced.</span></div>
@@ -772,7 +772,7 @@ function renderAbout() {
   <div style="background:var(--mist);padding:56px 32px;border-bottom:1px solid var(--line)">
     <div style="max-width:1100px;margin:0 auto">
       <div class="sec-eyebrow" style="margin-bottom:10px">Who we are</div>
-      <h1 class="sec-title">About Beads <em>N</em> Charms</h1>
+      <h1 class="sec-title">About Beads <em>N</em> Charmss</h1>
     </div>
   </div>
   <div class="about-page">
@@ -780,7 +780,7 @@ function renderAbout() {
       <div>
         <span class="sec-eyebrow">Our Story</span>
         <h2 class="sec-title" style="margin-bottom:20px">From beads gifted to friends, to <em>forever pieces</em></h2>
-        <p style="font-size:15px;color:var(--ink-soft);line-height:1.85;margin-bottom:16px">Beads N Charms began as a simple love for beaded accessories — colourful, playful, and personal. What started as handmade bracelets gifted to friends quickly grew into one of Pakistan's favourite handmade jewellery brands.</p>
+        <p style="font-size:15px;color:var(--ink-soft);line-height:1.85;margin-bottom:16px">Beads N Charmss began as a simple love for beaded accessories — colourful, playful, and personal. What started as handmade bracelets gifted to friends quickly grew into one of Pakistan's favourite handmade jewellery brands.</p>
         <p style="font-size:15px;color:var(--ink-soft);line-height:1.85;margin-bottom:32px">Today, we offer a full range of handpicked jewellery online — from delicate charms and beaded bracelets to permanent jewellery, welded right onto your wrist. We ship across Pakistan with Cash on Delivery available.</p>
         <button class="btn-fill" onclick="navigate('shop')" style="border-radius:999px;padding:14px 32px;font-size:13px">Shop the Collection</button>
       </div>
