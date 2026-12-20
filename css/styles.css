@@ -1044,3 +1044,25 @@ body.admin-view .bnc-chat-launcher,
 body.admin-view .bnc-chat-panel,
 body.admin-view .bnc-chat-nudge,
 body.admin-view .wa-float{display:none!important}
+
+/* --- Admin password reset (PR #10): token colours, both modes --- */
+.admin-forgot-link{
+  display:block;width:100%;margin-top:14px;padding:6px;
+  background:none;border:none;cursor:pointer;
+  font:inherit;font-size:13px;font-weight:700;color:var(--grape-ink);
+  text-decoration:underline;text-underline-offset:3px}
+.admin-forgot-link:hover{color:var(--berry)}
+.admin-forgot-link:disabled{opacity:.55;cursor:wait}
+.admin-login-msg{
+  font-size:13px;line-height:1.55;text-align:left;
+  border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.admin-login-msg.is-success{background:var(--mist);color:var(--ink);border:1px solid var(--line)}
+.admin-login-msg.is-error{background:var(--mist);color:var(--berry);border:1px solid var(--line)}
+.admin-login-note{font-size:13.5px;line-height:1.6;color:var(--ink-soft);margin:-16px 0 24px}
+.admin-pw-wrap{position:relative}
+.admin-pw-wrap .form-input{padding-right:64px}
+.admin-pw-toggle{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;padding:6px 8px;
+  font:inherit;font-size:12px;font-weight:700;color:var(--grape-ink)}
+.admin-pw-toggle:hover{color:var(--berry)}
