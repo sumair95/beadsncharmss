@@ -47,19 +47,20 @@ breaks.
 | 21 Dec 2026 | #6 | `a25af7a0` | Admin colours all screens (login, dashboard, tables, forms, modals), chatbot/WhatsApp floats hidden in admin, chat placeholder, brand spelling, footer copy | Admin login live-verified readable; dark-mode dashboard screenshot from owner still pending |
 | 21 Dec 2026 | #8 | `1fbffb7b` | **Bead robot logo** in chatbot launcher, header avatar and assistant message avatar (inline SVG `beadRobotSVG()` in `js/chatbot.js`, styles in `css/chatbot.css`; standalone SVG/PNG kept by owner) | Live-verified launcher/header/message avatars; backup branch `live-working-2026-12-21-logo` at this commit |
 | 21 Dec 2026 | #9 | `0b4f7151` | **Admin link removed from storefront** for safety: footer "Admin" link deleted, `robots.txt` disallows `/admin`, sitemap contains no `/admin`; admin remains reachable only by typing `/admin` directly (route unchanged, `noindex`) | Live-verified footer/header clean, `/admin` login readable, floats hidden; backup branch `live-working-2026-12-21-no-admin-link` at this commit |
-| 21 Dec 2026 | #10 | (this PR) | **Admin password reset**: "Forgot password?" on `/admin` login via Supabase Auth `/auth/v1/recover` (generic message, no account enumeration), recovery-link handling (`#access_token…&type=recovery` captured at script load before router wipes hash, memory only), set-new-password form (min 8, confirm, show/hide) via `PUT /auth/v1/user`, expired-link banner with request-again. `js/admin.js` now also kept in the exact-match source folder | 14/14 stubbed-auth smoke tests; reset email end-to-end NOT yet tested — owner must verify Supabase Auth URL config (see §7) and test with the real admin email; backup branch `live-working-2026-12-21-password-reset` to be created at merge commit |
+| 21 Dec 2026 | #10 | `5870d434` | **Admin password reset**: "Forgot password?" on `/admin` login via Supabase Auth `/auth/v1/recover` (generic message, no account enumeration), recovery-link handling (`#access_token…&type=recovery` captured at script load before router wipes hash, memory only), set-new-password form (min 8, confirm, show/hide) via `PUT /auth/v1/user`, expired-link banner with request-again. `js/admin.js` now also kept in the exact-match source folder | 14/14 stubbed-auth smoke tests; reset email end-to-end NOT yet tested — owner must verify Supabase Auth URL config (see §7) and test with the real admin email; backup branch `live-working-2026-12-21-password-reset` at this commit |
+| 21 Dec 2026 | #11 | (this PR) | **Microphone Permissions-Policy fix**: `nginx.conf.template` `microphone=()` → `microphone=(self)` so chatbot voice input can work on this origin in supporting browsers (Android/desktop Chrome; iPhone Safari still has no SpeechRecognition, fallback unchanged); camera/geolocation stay disabled, CSP/frame/nosniff/referrer unchanged. HSTS deliberately NOT added yet — subdomain/Railway-edge behaviour unverified (audit L1) | Header config verified in repo; live header + real-device voice check pending after Railway redeploy; backup branch `live-working-2026-12-21-microphone-fix` to be created at merge commit |
 
 **Latest working version (revert point):**
-branch **`live-working-2026-12-21-no-admin-link`** → commit
-**`0b4f7151a2a7a9b2f9d109a3e4bc07837785428f`** (PR #9 merge,
-live-verified). Earlier points `live-working-2026-12-21-logo` →
-`1fbffb7b90a8cace38cac9e034a21e6edcdef65e` (PR #8) and
-`live-working-2026-12-21` → `a25af7a0f53e3cb698ce861777db751cc52bbf37`
-(PR #6) are retained. Created because the GitHub connector tools
-available here can create branches but not tags. If a tag is created
-later, use the same name. After PR #10 is live-verified,
-`live-working-2026-12-21-password-reset` at its merge commit becomes
-the newest point.
+branch **`live-working-2026-12-21-password-reset`** → commit
+**`5870d434cd92f41680073a11e479a6f22f3ad815`** (PR #10 merge;
+forgot-password link live-verified, reset email still owner-test).
+Earlier points `live-working-2026-12-21-no-admin-link` → `0b4f7151`
+(PR #9), `live-working-2026-12-21-logo` → `1fbffb7b` (PR #8) and
+`live-working-2026-12-21` → `a25af7a0` (PR #6) are retained. Created
+because the GitHub connector tools available here can create branches
+but not tags. If a tag is created later, use the same name. After
+PR #11 is live-verified, `live-working-2026-12-21-microphone-fix` at
+its merge commit becomes the newest point.
 
 ## 3. Architecture and file map
 
@@ -79,6 +80,7 @@ the newest point.
 | `CHATBOT.md` | Chatbot reference: behaviour, config, translation/voice limits, pilot reuse, backend upgrade |
 | `PROJECT-REFERENCE.md` | **This file — read first, update with every change** |
 | `README.md` | Repo readme |
+| `nginx.conf.template`, `Dockerfile` | Railway/nginx serving + security headers (CSP, frame, nosniff, referrer, Permissions-Policy `microphone=(self)` since PR #11); Dockerfile copies template to nginx templates dir, envsubst fills `$PORT` |
 | `robots.txt`, `sitemap.xml` | Crawler rules / sitemap — `/admin` disallowed in robots and absent from sitemap (PR #9) |
 | `supabase.sql`, `supabase/` | Database schema/migrations/functions — data changes are owner's, see §4 |
 
@@ -283,19 +285,19 @@ Outstanding:
 ## 11. Revert guide — latest working version
 
 **Named revert point:** branch
-**`live-working-2026-12-21-no-admin-link`** →
-`0b4f7151a2a7a9b2f9d109a3e4bc07837785428f` (PR #9 merge, live-verified
-21 Dec 2026); earlier points `live-working-2026-12-21-logo` →
-`1fbffb7b90a8cace38cac9e034a21e6edcdef65e` (PR #8) and
-`live-working-2026-12-21` → `a25af7a0f53e3cb698ce861777db751cc52bbf37`
-(PR #6) retained. After PR #10 is live-verified,
-`live-working-2026-12-21-password-reset` at its merge commit is newest.
+**`live-working-2026-12-21-password-reset`** →
+`5870d434cd92f41680073a11e479a6f22f3ad815` (PR #10 merge); earlier
+points `live-working-2026-12-21-no-admin-link` → `0b4f7151` (PR #9),
+`live-working-2026-12-21-logo` → `1fbffb7b` (PR #8) and
+`live-working-2026-12-21` → `a25af7a0` (PR #6) retained. After
+PR #11 is live-verified, `live-working-2026-12-21-microphone-fix` at
+its merge commit is newest.
 Standing rule: after every
 verified live change, create a new dated `live-working-YYYY-MM-DD`
 branch/tag at that merge commit and update this section. Never delete
 the most recent live-working point.
 
-Merge commits, newest first: PR #9 `0b4f7151`, PR #8 `1fbffb7b`,
+Merge commits, newest first: PR #10 `5870d434`, PR #9 `0b4f7151`, PR #8 `1fbffb7b`,
 PR #7 `4925caa4`
 (docs only), PR #6 `a25af7a0`, PR #5 `3158dd9e`, PR #4 `c01e6781`,
 PR #3 `e5a5f6bb`, PR #2 `8b7e9c3b`, PR #1 `ecee8c8`. Docs-only
@@ -335,15 +337,27 @@ Only if the site is badly broken and a PR revert is not enough:
 
 ## 12. Changelog
 
-- **21 Dec 2026 — PR #10 (this PR):** admin password reset added —
+- **21 Dec 2026 — PR #11 (this PR):** microphone Permissions-Policy
+  fix from security audit M5 — `nginx.conf.template`
+  `microphone=()` → `microphone=(self)` (chatbot voice on this origin
+  only; camera/geolocation still disabled; other security headers
+  unchanged). HSTS (audit L1) deliberately deferred until
+  subdomain/Railway-edge HTTPS behaviour is verified. RLS hardening
+  (audit H1/M1/M2) prepared as owner-review pack only — NOT applied
+  to Supabase. Backup branch
+  `live-working-2026-12-21-microphone-fix` to be created at merge
+  commit; revert point before this change is
+  `live-working-2026-12-21-password-reset` (`5870d434`).
+
+- **21 Dec 2026 — PR #10 `5870d434`:** admin password reset added —
   "Forgot password?" on `/admin` login (Supabase Auth
   `/auth/v1/recover`, generic no-enumeration message), recovery-token
   capture at script load, set-new-password form via `PUT /auth/v1/user`,
   expired-link handling; `js/admin.js` now kept in exact-match source
   folder; `js/config.js`/Supabase data untouched. Owner must verify
   Supabase Auth URL Configuration and test the reset email himself
-  (see §7). Backup branch `live-working-2026-12-21-password-reset` to
-  be created at merge commit; revert point before this change is
+  (see §7). Backup branch `live-working-2026-12-21-password-reset`
+  at this commit; revert point before this change is
   `live-working-2026-12-21-no-admin-link` (`0b4f7151`).
 - **21 Dec 2026 — PR #9 `0b4f7151`:** removed the footer Admin link (the only customer-visible admin entry; header/mobile nav/chatbot checked clean) so admin is reachable only by typing `/admin` directly; `robots.txt` now disallows `/admin`, sitemap already had no `/admin`; `/admin` route/Auth/`js/admin.js` unchanged. Live-verified; backup branch `live-working-2026-12-21-no-admin-link` at this commit.
 - **21 Dec 2026 — PR #8 `1fbffb7b`:** bead robot logo in chatbot launcher/header/message avatar, live-verified; backup branch `live-working-2026-12-21-logo` at this commit.
