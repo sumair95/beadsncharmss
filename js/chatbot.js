@@ -297,6 +297,16 @@ let _chatFlow = null;
 let _chatLastUserText = '';
 let _chatLanguage = CHATBOT_CONFIG.defaultLanguage || 'en';
 
+/* Bead robot logo — inline SVG so it stays crisp at launcher
+   (25px) and header (44px) sizes with no extra image request.
+   Cream face, multicolour bead crown in the store palette,
+   heart antenna, bead headphones and a tiny bead necklace. */
+function beadRobotSVG(className) {
+  return '<svg class="' + (className || 'bnc-bead-robot') + '" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
+    '<path d="M32 14V8.5" stroke="#45225e" stroke-width="2.4" stroke-linecap="round"/><path d="M32 9.6C29.2 7 26.8 5.5 26.8 3.7 26.8 2.1 28 1 29.4 1c1.1 0 2.1.7 2.6 1.6C32.5 1.7 33.5 1 34.6 1 36 1 37.2 2.1 37.2 3.7c0 1.8-2.4 3.3-5.2 5.9Z" fill="#c2275e" stroke="#45225e" stroke-width="1.2" stroke-linejoin="round"/><circle cx="29.7" cy="3.2" r=".9" fill="#fff" opacity=".85"/><rect x="7" y="27" width="7.5" height="15" rx="3.75" fill="#7440b8" stroke="#45225e" stroke-width="1.6"/><rect x="49.5" y="27" width="7.5" height="15" rx="3.75" fill="#7440b8" stroke="#45225e" stroke-width="1.6"/><circle cx="10.75" cy="34.5" r="2.1" fill="#0e7c7b" stroke="#fff8ee" stroke-width="1"/><circle cx="53.25" cy="34.5" r="2.1" fill="#f2a900" stroke="#fff8ee" stroke-width="1"/><rect x="13" y="16" width="38" height="34" rx="13" fill="#fff8ee" stroke="#45225e" stroke-width="2.6"/><circle cx="16" cy="22" r="3.4" fill="#0e7c7b" stroke="#45225e" stroke-width="1.3"/><circle cx="14.9" cy="20.9" r=".95" fill="#fff" opacity=".9"/><circle cx="20.5" cy="17.5" r="3.4" fill="#f2a900" stroke="#45225e" stroke-width="1.3"/><circle cx="19.4" cy="16.4" r=".95" fill="#fff" opacity=".9"/><circle cx="26" cy="15" r="3.4" fill="#c2275e" stroke="#45225e" stroke-width="1.3"/><circle cx="24.9" cy="13.9" r=".95" fill="#fff" opacity=".9"/><circle cx="32" cy="14.2" r="3.4" fill="#7440b8" stroke="#45225e" stroke-width="1.3"/><circle cx="30.9" cy="13.1" r=".95" fill="#fff" opacity=".9"/><circle cx="38" cy="15" r="3.4" fill="#0e7c7b" stroke="#45225e" stroke-width="1.3"/><circle cx="36.9" cy="13.9" r=".95" fill="#fff" opacity=".9"/><circle cx="43.5" cy="17.5" r="3.4" fill="#f28bb4" stroke="#45225e" stroke-width="1.3"/><circle cx="42.4" cy="16.4" r=".95" fill="#fff" opacity=".9"/><circle cx="48" cy="22" r="3.4" fill="#f2a900" stroke="#45225e" stroke-width="1.3"/><circle cx="46.9" cy="20.9" r=".95" fill="#fff" opacity=".9"/><rect x="19" y="24" width="26" height="20" rx="9" fill="#fdf0f3"/><path d="M22.4 27.2q3.1-1.5 6.2 0M35.4 27.2q3.1-1.5 6.2 0" fill="none" stroke="#c2275e" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="25.5" cy="32" rx="2.7" ry="3.6" fill="#331743"/><ellipse cx="38.5" cy="32" rx="2.7" ry="3.6" fill="#331743"/><circle cx="24.6" cy="30.5" r="1" fill="#fff"/><circle cx="37.6" cy="30.5" r="1" fill="#fff"/><ellipse cx="20.6" cy="37.6" rx="3" ry="2" fill="#f7a8c4" opacity=".8"/><ellipse cx="43.4" cy="37.6" rx="3" ry="2" fill="#f7a8c4" opacity=".8"/><path d="M27.5 37.4q4.5 4.1 9 0" fill="none" stroke="#45225e" stroke-width="2" stroke-linecap="round"/><circle cx="23" cy="48.6" r="1.9" fill="#c2275e" stroke="#45225e" stroke-width=".9"/><circle cx="27" cy="50.4" r="1.9" fill="#0e7c7b" stroke="#45225e" stroke-width=".9"/><circle cx="37" cy="50.4" r="1.9" fill="#7440b8" stroke="#45225e" stroke-width=".9"/><circle cx="41" cy="48.6" r="1.9" fill="#f28bb4" stroke="#45225e" stroke-width=".9"/><path d="M32 54.6c-1.9-1.7-3.4-2.7-3.4-4 0-1 .8-1.7 1.7-1.7.7 0 1.3.4 1.7 1 .4-.6 1-1 1.7-1 .9 0 1.7.7 1.7 1.7 0 1.3-1.5 2.3-3.4 4Z" fill="#f2a900" stroke="#45225e" stroke-width="1" stroke-linejoin="round"/>' +
+  '</svg>';
+}
+
 function chatT(lang) { return CHATBOT_I18N[lang] || CHATBOT_I18N.en; }
 function chatLangName(code) {
   const found = CHATBOT_CONFIG.supportedLanguages.find(l => l.code === code);
@@ -853,7 +863,9 @@ function chatMessageHTML(message) {
     }).join('') + '</div>';
   }
   const dir = message.language === 'ur' ? ' dir="rtl" lang="ur"' : '';
-  return '<div class="bnc-chat-msg ' + (message.role === 'user' ? 'user' : 'assistant') + '">' +
+  const avatar = message.role === 'user' ? '' :
+    '<div class="bnc-chat-msg-avatar" aria-hidden="true">' + beadRobotSVG('bnc-bead-robot bnc-bead-robot-msg') + '</div>';
+  return '<div class="bnc-chat-msg ' + (message.role === 'user' ? 'user' : 'assistant') + '">' + avatar +
     '<div class="bnc-chat-bubble"' + dir + '>' + inner + '</div></div>';
 }
 function chatRender() {
@@ -894,7 +906,7 @@ async function chatSubmit(rawText) {
   const log = document.getElementById('bncChatLog');
   const typing = document.createElement('div');
   typing.className = 'bnc-chat-msg assistant bnc-chat-typing';
-  typing.innerHTML = '<div class="bnc-chat-bubble">Typing…</div>';
+  typing.innerHTML = '<div class="bnc-chat-msg-avatar" aria-hidden="true">' + beadRobotSVG('bnc-bead-robot bnc-bead-robot-msg') + '</div><div class="bnc-chat-bubble">Typing…</div>';
   if (log) { log.appendChild(typing); log.scrollTop = log.scrollHeight; }
   const aiResponse = await chatMaybeAI(text);
   typing.remove();
@@ -986,13 +998,13 @@ function initChatbot() {
       '<button type="button" id="bncChatNudgeClose" aria-label="Dismiss chat suggestion">×</button>' +
     '</div>' +
     '<button type="button" class="bnc-chat-launcher" id="bncChatLauncher" aria-haspopup="dialog" aria-controls="bncChatPanel" aria-label="Open chat with ' + chatEsc(CHATBOT_CONFIG.businessName) + '">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg>' +
+      beadRobotSVG('bnc-bead-robot bnc-bead-robot-launcher') +
       '<span>' + chatEsc(CHATBOT_CONFIG.launcherLabel) + '</span>' +
       '<span class="bnc-chat-unread" aria-hidden="true"></span>' +
     '</button>' +
     '<section class="bnc-chat-panel" id="bncChatPanel" role="dialog" aria-modal="false" aria-labelledby="bncChatTitle" hidden>' +
       '<header class="bnc-chat-head">' +
-        '<div class="bnc-chat-avatar" aria-hidden="true">B</div>' +
+        '<div class="bnc-chat-avatar" aria-hidden="true">' + beadRobotSVG('bnc-bead-robot bnc-bead-robot-head') + '</div>' +
         '<div><h2 id="bncChatTitle">' + chatEsc(CHATBOT_CONFIG.assistantName) + '</h2>' +
         '<p>' + chatEsc(CHATBOT_CONFIG.businessName) + ' · English / اردو / Roman Urdu</p></div>' +
         '<button type="button" class="bnc-chat-close" id="bncChatClose" aria-label="Close chat">×</button>' +
@@ -1291,6 +1303,7 @@ if (typeof document !== 'undefined') {
 
 const BNCChatbot = {
   config: CHATBOT_CONFIG,
+  robotLogo: beadRobotSVG,
   answer: chatAnswer,
   startFlow: chatStartFlow,
   whatsAppLink: chatWhatsAppLink,

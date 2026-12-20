@@ -7,8 +7,10 @@
 > **Status: LIVE since 21 Dec 2026.** Pushed with the exact-match
 > redesign in PR #4 (merge `c01e6781`), voice/minor fixes in PR #5
 > (`3158dd9e`), admin float-hiding in PR #6 (`a25af7a0`). Latest
-> working revert point: branch `live-working-2026-12-21` →
-> `a25af7a0`. Live-verified: English/Roman Urdu price and delivery
+> working revert point before the logo change: branch
+> `live-working-2026-12-21` → `a25af7a0`; bead robot logo added
+> 21 Dec 2026 (PR #8), backup branch
+> `live-working-2026-12-21-logo` at its merge commit. Live-verified: English/Roman Urdu price and delivery
 > answers, mic blocked-permission explanation with WhatsApp voice-note
 > option. Sister's price/stock/delivery/discount confirmations still
 > outstanding — see `PROJECT-REFERENCE.md` §8.

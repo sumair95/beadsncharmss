@@ -45,6 +45,7 @@ breaks.
 | 21 Dec 2026 | #4 | `c01e6781` | **Exact-match redesign + multilingual chatbot live**: watercolour artwork, chips-toolbar Shop, English/Urdu/Roman Urdu assistant, WhatsApp handover | Live-verified homepage, Shop, chatbot price + Roman Urdu delivery |
 | 21 Dec 2026 | #5 | `3158dd9e` | Voice fallback (mic always visible, blocked-permission explanation, WhatsApp voice note), Our Story dark-mode colours, exact one-product price answer, narrow grid + chat chips | Live re-verified after deploy settled |
 | 21 Dec 2026 | #6 | `a25af7a0` | Admin colours all screens (login, dashboard, tables, forms, modals), chatbot/WhatsApp floats hidden in admin, chat placeholder, brand spelling, footer copy | Admin login live-verified readable; dark-mode dashboard screenshot from owner still pending |
+| 21 Dec 2026 | #8 | (this PR) | **Bead robot logo** in chatbot launcher, header avatar and assistant message avatar (inline SVG `beadRobotSVG()` in `js/chatbot.js`, styles in `css/chatbot.css`; standalone SVG/PNG kept by owner) | Smoke-verified; parent live-check after merge; backup branch `live-working-2026-12-21-logo` to be created at merge commit |
 
 **Latest working version (revert point):**
 branch **`live-working-2026-12-21`** → commit
@@ -158,6 +159,7 @@ Full detail in `CHATBOT.md`. In short:
   `transcriptionEndpoint`, with provider keys server-side and
   per-message cost. WhatsApp itself cannot be intercepted or
   auto-translated by website code.
+- **Logo:** bead robot (cream face, multicolour bead crown in store palette, heart antenna, bead headphones, tiny bead necklace) as inline SVG via `beadRobotSVG()` — launcher badge, header avatar and assistant message avatar. No emoji, no external image. Standalone owner files: `bead-robot-logo.svg` / `.png`.
 - **Pilot reuse:** business name, owner language, customer languages,
   delivery wording and endpoints live in one `CHATBOT_CONFIG` object,
   so another business is a config change, not a rewrite. See
@@ -285,6 +287,8 @@ Only if the site is badly broken and a PR revert is not enough:
   re-merge the broken PR as-is.
 
 ## 12. Changelog
+
+- **21 Dec 2026 — PR #8 (this PR):** bead robot logo in chatbot launcher/header/message avatar; docs updated in same PR; backup branch `live-working-2026-12-21-logo` created at merge commit after merge, revert point before this change remains `live-working-2026-12-21` (`a25af7a0`).
 
 - **21 Dec 2026 — PR #6 `a25af7a0`:** admin colours all screens,
   floats hidden in admin, chat placeholder, brand spelling, footer
